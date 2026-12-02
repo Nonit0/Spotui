@@ -114,6 +114,7 @@ Reglas extra de esta fase:
 | [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ⏳ sin compilar, pendiente de prueba manual |
 
 #### Correspondencia fase 1 → fase 2
 
