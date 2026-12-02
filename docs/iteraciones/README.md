@@ -113,6 +113,7 @@ Reglas extra de esta fase:
 | [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ⏳ sin compilar, pendiente de prueba manual |
 
 #### Correspondencia fase 1 → fase 2
 
@@ -167,7 +168,7 @@ Se convierten en iteración solo si el usuario lo pide. Los IDs no se renumeran:
 | S33 | `HomeViewModel.fetchPodcasts()` sigue buscando podcasts al arrancar aunque el chip ya no los muestre (IT-58): quitarlo mientras no haya reproducción (hallazgo de IT-58) | Pendiente |
 | S34 | Al escribir en *Search*, cada búsqueda cancelada se registra como `searchEverything failed: JobCancellationException` (el `runCatching` atrapa la cancelación): no tratarla como error (hallazgo de IT-58) | Pendiente |
 | S35 | El cooldown de IT-59 no frena las peticiones REST que salen a la vez antes de recibir el primer 429 (al arrancar, 4 × `me/top/*` en 140 ms). Mejor atacarlo con S30 (Inicio carga dos veces) o pidiendo `me/top/*` una sola vez (hallazgo de IT-59) | Pendiente |
-| S36 | Letras equivocadas: LRCLIB se consulta sin duración al precargar (`LyricsApi.prefetch`), acepta la letra de otro artista en la búsqueda solo por título, la clave quita lo que va tras " - " (remix y original comparten letra) y el resultado se guarda para siempre (hallazgo de IT-67) | Pendiente |
+| S36 | Letras equivocadas: LRCLIB se consulta sin duración al precargar (`LyricsApi.prefetch`), acepta la letra de otro artista en la búsqueda solo por título, la clave quita lo que va tras " - " (remix y original comparten letra) y el resultado se guarda para siempre (hallazgo de IT-67) | ✅ Hecha en IT-72, pendiente de prueba |
 | S37 | Con letra `null` en LRCLIB (instrumentales), `optString` devuelve el texto "null" y se muestra como letra (`LyricsApi.parse`) (hallazgo de IT-67) | ✅ Resuelta en IT-68 |
 | S38 | Botón para reportar canción o letra incorrecta, con enlace correcto (YouTube, Deezer…) que llegue al desarrollador (petición del usuario, 2026-12-02): opción preferida Worker en `nonit0.dev` (sin cuenta) | Aplazada por el usuario |
 | S39 | Caché en disco de Liked Songs y playlists: mostrar al instante y comprobar cambios con la primera página (petición del usuario, 2026-12-02) | Hecha en IT-69/IT-70/IT-71, pendiente de prueba |
