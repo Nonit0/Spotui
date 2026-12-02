@@ -34,6 +34,8 @@ object LyricsCachePref {
             }
             Lyrics(lines = lines, synced = synced)
         }.getOrNull()
+            // Entries saved by older versions for songs without lyrics (IT-68).
+            ?.takeUnless { it.lines.size == 1 && it.lines[0].text == "null" }
     }
 
     fun put(context: Context, key: String, lyrics: Lyrics) {

@@ -181,7 +181,7 @@ object LyricsApi {
         var bestScore = Long.MAX_VALUE
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val hasSynced = !o.optString("syncedLyrics").isNullOrBlank()
+            val hasSynced = o.textOrNull("syncedLyrics") != null
             val dur = o.optInt("duration", 0)
             val diff = if (durationSec > 0 && dur > 0) kotlin.math.abs(dur - durationSec).toLong() else 0L
             val artistMismatch = if (preferArtist != null) {
@@ -195,13 +195,18 @@ object LyricsApi {
         return best?.let { runCatching { parse(it) }.getOrNull() }
     }
 
+    // LRCLIB sends JSON null (e.g. instrumentals) and Android's optString turns it
+    // into the text "null", which used to be shown as the lyrics.
+    private fun JSONObject.textOrNull(key: String): String? =
+        if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
     private fun parse(o: JSONObject): Lyrics? {
-        val synced = o.optString("syncedLyrics").takeIf { it.isNotBlank() }
+        val synced = o.textOrNull("syncedLyrics")
         if (synced != null) {
             val lines = parseLrc(synced)
             if (lines.isNotEmpty()) return Lyrics(lines, synced = true)
         }
-        val plain = o.optString("plainLyrics").takeIf { it.isNotBlank() } ?: return null
+        val plain = o.textOrNull("plainLyrics") ?: return null
         val lines = plain.split("\n").map { LyricLine(0L, it) }
         return Lyrics(lines, synced = false)
     }
