@@ -110,6 +110,9 @@ Reglas extra de esta fase:
 | [IT-66](IT-66-retroceso-reinicia-cancion.md) | El botón de retroceso reinicia la canción | Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior. | Código | IT-65 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-67](IT-67-busqueda-youtube-mas-estricta.md) | Que la canción de YouTube sea la correcta | Corregir qué se pide al buscador y cómo se elige el resultado. | Código | IT-66 | ⏳ sin compilar, pendiente de prueba manual |
 | [IT-68](IT-68-letra-null.md) | No mostrar "null" como letra | S37: mensaje genérico si LRCLIB no trae letra | Código | IT-67 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ sin compilar, pendiente de prueba manual |
 
 #### Correspondencia fase 1 → fase 2
 
@@ -167,6 +170,6 @@ Se convierten en iteración solo si el usuario lo pide. Los IDs no se renumeran:
 | S36 | Letras equivocadas: LRCLIB se consulta sin duración al precargar (`LyricsApi.prefetch`), acepta la letra de otro artista en la búsqueda solo por título, la clave quita lo que va tras " - " (remix y original comparten letra) y el resultado se guarda para siempre (hallazgo de IT-67) | Pendiente |
 | S37 | Con letra `null` en LRCLIB (instrumentales), `optString` devuelve el texto "null" y se muestra como letra (`LyricsApi.parse`) (hallazgo de IT-67) | ✅ Resuelta en IT-68 |
 | S38 | Botón para reportar canción o letra incorrecta, con enlace correcto (YouTube, Deezer…) que llegue al desarrollador (petición del usuario, 2026-12-02): opción preferida Worker en `nonit0.dev` (sin cuenta) | Aplazada por el usuario |
-| S39 | Caché en disco de Liked Songs y playlists: mostrar al instante y comprobar cambios con la primera página (petición del usuario, 2026-12-02) | Propuesta, espera confirmación |
+| S39 | Caché en disco de Liked Songs y playlists: mostrar al instante y comprobar cambios con la primera página (petición del usuario, 2026-12-02) | Hecha en IT-69/IT-70/IT-71, pendiente de prueba |
 
 S3 y S5 siguen vigentes en la base H4zh4n (`SpotifyWebPlayer` sigue ahí y desactivado); S4 se resolvió en IT-54.
