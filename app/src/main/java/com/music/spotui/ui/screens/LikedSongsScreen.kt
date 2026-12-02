@@ -54,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -84,6 +85,7 @@ import com.music.spotui.ui.components.Snackbar
 import com.music.spotui.ui.components.SwipeToPlayNextWrapper
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
+import com.music.spotui.util.rememberIsOnline
 import com.music.spotui.ui.viewmodel.LikedSongsViewModel
 import com.music.spotui.ui.viewmodel.PlayerViewModel
 
@@ -127,6 +129,20 @@ fun LikedSongsScreen(navController: NavController) {
             LikedSongsSortOption.ALBUM -> if (isDescending) filtered.sortedByDescending { it.album.lowercase() } else filtered.sortedBy { it.album.lowercase() }
         }
     }
+
+    // Without a connection only downloaded songs can play: the rest are dimmed.
+    val online by rememberIsOnline()
+    val playableIds = remember(songs, online) {
+        if (online) null
+        else songs.filter { com.music.spotui.data.preferences.isDownloaded(context, it.id.toString()) }
+            .mapTo(HashSet()) { it.id }
+    }
+    fun isPlayable(song: com.music.spotui.data.entity.SongsModel) = playableIds == null || song.id in playableIds
+    fun noConnection() = android.widget.Toast.makeText(
+        context,
+        "No connection: only downloaded songs can play",
+        android.widget.Toast.LENGTH_SHORT,
+    ).show()
 
     var menuSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
     menuSong?.let { sel ->
@@ -325,7 +341,7 @@ fun LikedSongsScreen(navController: NavController) {
                                                         interactionSource = remember { MutableInteractionSource() },
                                                         indication = null,
                                                     ) {
-                                                        likedSongsViewModel.startShuffled(songs)?.let { first ->
+                                                        likedSongsViewModel.startShuffled(songs.filter(::isPlayable)).also { if (it == null) noConnection() }?.let { first ->
                                                             likedSongsViewModel.updateSongState(
                                                                 first.coverUri,
                                                                 first.title,
@@ -358,18 +374,20 @@ fun LikedSongsScreen(navController: NavController) {
                                             ) {
                                                 when {
                                                     currentInList -> likedSongsViewModel.setPlaying(!playing)
+                                                    songs.none(::isPlayable) -> noConnection()
                                                     else -> {
-                                                        likedSongsViewModel.updateQueue(songs)
+                                                        val toPlay = songs.filter(::isPlayable)
+                                                        likedSongsViewModel.updateQueue(toPlay)
                                                         likedSongsViewModel.updateSongState(
-                                                            songs[0].coverUri,
-                                                            songs[0].title,
-                                                            songs[0].singer,
+                                                            toPlay[0].coverUri,
+                                                            toPlay[0].title,
+                                                            toPlay[0].singer,
                                                             true,
-                                                            songs[0].id,
+                                                            toPlay[0].id,
                                                             0,
                                                             "Liked Songs"
                                                         )
-                                                        SongPlayer.playSong(songs[0].url, context, "song/${songs[0].id}")
+                                                        SongPlayer.playSong(toPlay[0].url, context, "song/${toPlay[0].id}")
                                                     }
                                                 }
                                             }
@@ -471,19 +489,25 @@ fun LikedSongsScreen(navController: NavController) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(AppBackground)
+                                        .alpha(if (isPlayable(song)) 1f else 0.4f)
                                         .combinedClickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null,
                                             onLongClick = { menuSong = song },
                                             onClick = {
-                                                likedSongsViewModel.updateQueue(filteredSongs)
+                                                if (!isPlayable(song)) {
+                                                    noConnection()
+                                                    return@combinedClickable
+                                                }
+                                                val toPlay = filteredSongs.filter(::isPlayable)
+                                                likedSongsViewModel.updateQueue(toPlay)
                                                 likedSongsViewModel.updateSongState(
                                                     song.coverUri,
                                                     song.title,
                                                     song.singer,
                                                     true,
                                                     song.id,
-                                                    index,
+                                                    filteredSongs.take(index).count(::isPlayable),
                                                     "Liked Songs"
                                                 )
                                                 SongPlayer.playSong(song.url, context, "song/${song.id}")
