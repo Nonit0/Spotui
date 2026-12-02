@@ -1968,6 +1968,8 @@ object SongPlayer {
     @Volatile private var restoreQuery: String? = null
     @Volatile private var restorePositionMs: Long = 0L
 
+    private const val RESTART_THRESHOLD_MS = 3_000L
+
     fun setRestorePoint(query: String, positionMs: Long) {
         if (query.isBlank()) return
         restoreQuery = query
@@ -2064,7 +2066,21 @@ object SongPlayer {
         playSong(song.url, context, "song/${song.id}")
     }
 
+    /**
+     * "Back" button, first stage: when the current track is past its first seconds,
+     * restart it at 0:00 and return true. Returns false when the caller should go
+     * to the previous track (near the start, or the new track is still loading and
+     * the player still holds the old one).
+     */
+    fun restartIfPlayed(): Boolean {
+        if (!webPlaybackActive() && currentRequest.isNotBlank() && currentRequest != loadedQuery) return false
+        if (getCurrentPosition() <= RESTART_THRESHOLD_MS) return false
+        seekTo(0L)
+        return true
+    }
+
     fun previous(context: Context) {
+        if (restartIfPlayed()) return
         acquireWakeLock(context, "spotui:previous", 60_000L)
         val state = boundState
         if (state == null) {

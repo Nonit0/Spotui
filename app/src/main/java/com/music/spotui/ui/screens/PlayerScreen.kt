@@ -1370,6 +1370,8 @@ fun PlayerFull(
                 ) {
                     // The queue itself is already in shuffled order when shuffle
                     // is on (reordered once at toggle) — never re-shuffle per tap.
+                    // First tap restarts the current track; near its start, go back.
+                    if (SongPlayer.restartIfPlayed()) return@clickable
                     playerViewModel.playPreviousSong(queueSongs, context)
                     isLiked.value =
                         isSongLiked(context, playerViewModel.currentSongId.value.toString())
