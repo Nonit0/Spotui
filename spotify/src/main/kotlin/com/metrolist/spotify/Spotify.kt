@@ -995,6 +995,7 @@ object Spotify {
                 total = content.int("totalCount") ?: 0,
                 limit = limit,
                 offset = offset,
+                rawCount = content.arr("items")?.size ?: 0,
             )
         }
 
@@ -1236,6 +1237,7 @@ object Spotify {
                 total = tracksData.int("totalCount") ?: 0,
                 limit = limit,
                 offset = offset,
+                rawCount = tracksData.arr("items")?.size ?: 0,
             )
         }
 

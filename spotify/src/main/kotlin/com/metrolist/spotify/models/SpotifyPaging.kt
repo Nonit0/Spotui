@@ -11,4 +11,9 @@ data class SpotifyPaging<T>(
     val next: String? = null,
     val previous: String? = null,
     val href: String? = null,
-)
+    /** Items the server sent, before dropping the ones that could not be parsed (0 = unknown). */
+    val rawCount: Int = 0,
+) {
+    /** How far this page advances the offset. */
+    val consumed: Int get() = maxOf(rawCount, items.size)
+}

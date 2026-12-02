@@ -51,6 +51,8 @@ class Api @Inject constructor(
         const val LIKED_SONGS_ID = "liked-songs"
         /** Sentinel id for the special pinned "Downloaded" library entry. */
         const val DOWNLOADS_ID = "downloaded-offline"
+        /** Songs requested per page when loading a playlist or Liked Songs. */
+        private const val SONGS_PAGE_SIZE = 200
 
         @Volatile var albums: List<AlbumsModel>? = null
         @Volatile var artists: List<ArtistsModel>? = null
@@ -628,7 +630,7 @@ class Api @Inject constructor(
      * content rather than a best-effort name search.
      *
      * Supports Reverse Offset Fetching: when sorted by "Date added (newest to oldest)"
-     * (the default), fetches the newest tracks first (offset = total - 100) so the user
+     * (the default), fetches the newest tracks first (the last chunk) so the user
      * can start listening immediately without UI scroll jumps, loading older chunks in the
      * background.
      */
@@ -669,7 +671,16 @@ class Api @Inject constructor(
         val isDesc = isPlaylistSortDescending(context, clean)
         val isReverse = (sortOption == PlaylistSortOption.DATE && isDesc)
 
-        val probeResult = Spotify.playlistTracks(clean, limit = if (isReverse) 1 else 100, offset = 0)
+        var pageSize = SONGS_PAGE_SIZE
+        // Falls back to the old page size if Spotify rejects the big one.
+        suspend fun fetchPage(offset: Int, limit: Int = pageSize) =
+            Spotify.playlistTracks(clean, limit = limit, offset = offset).let { result ->
+                if (result.isSuccess || limit <= 100) return@let result
+                pageSize = 100
+                Spotify.playlistTracks(clean, limit = 100, offset = offset)
+            }
+
+        val probeResult = if (isReverse) fetchPage(0, limit = 1) else fetchPage(0)
         if (probeResult.isFailure) {
             val error = probeResult.exceptionOrNull()
             Log.e("Api", "getPlaylistSongs probe failed", error)
@@ -695,40 +706,48 @@ class Api @Inject constructor(
         if (!isReverse) {
             val songs = probe.items.mapNotNull { it.track?.toSongModel() }.toMutableList()
             emit(Response.Success(songs.toList()))
-            var offset = probe.items.size
-            while (offset < total && probe.items.isNotEmpty()) {
-                val page = Spotify.playlistTracks(clean, limit = 100, offset = offset).getOrNull() ?: break
-                if (page.items.isEmpty()) break
+            var offset = probe.consumed
+            while (offset < total) {
+                val page = fetchPage(offset).getOrNull() ?: break
+                if (page.consumed == 0) break
                 songs += page.items.mapNotNull { it.track?.toSongModel() }
-                offset += page.items.size
+                offset += page.consumed
                 emit(Response.Success(songs.toList()))
             }
             HomeCache.setPlaylistSongs(clean, songs.toList())
         } else {
-            if (total <= 100) {
-                val pageResult = Spotify.playlistTracks(clean, limit = 100, offset = 0)
-                if (pageResult.isSuccess) {
-                    val songs = pageResult.getOrThrow().items.mapNotNull { it.track?.toSongModel() }
-                    HomeCache.setPlaylistSongs(clean, songs)
-                    emit(Response.Success(songs))
-                } else if (cached == null) {
-                    emit(Response.Error(pageResult.exceptionOrNull()?.message ?: "error"))
+            val songs = mutableListOf<SongsModel>()
+            var end = total
+            while (end > 0) {
+                // Aligned chunk [start, end), read forwards: the server may answer
+                // with fewer items than asked for, and no track may be skipped.
+                val start = (end - 1) / pageSize * pageSize
+                val chunk = mutableListOf<SongsModel>()
+                var offset = start
+                var failure: Throwable? = null
+                while (offset < end) {
+                    val result = fetchPage(offset, limit = minOf(pageSize, end - offset))
+                    val page = result.getOrNull()
+                    if (page == null) {
+                        failure = result.exceptionOrNull()
+                        break
+                    }
+                    if (page.consumed == 0) break
+                    chunk += page.items.mapNotNull { it.track?.toSongModel() }
+                    offset += page.consumed
                 }
-            } else {
-                val songs = mutableListOf<SongsModel>()
-                var offset = ((total - 1) / 100) * 100
-
-                while (offset >= 0) {
-                    val pageResult = Spotify.playlistTracks(clean, limit = 100, offset = offset)
-                    val page = pageResult.getOrNull() ?: break
-                    if (page.items.isEmpty() && offset > 0) break
-                    val pageSongs = page.items.mapNotNull { it.track?.toSongModel() }
-                    songs.addAll(0, pageSongs)
-                    emit(Response.Success(songs.toList()))
-                    offset -= 100
+                if (failure != null) {
+                    if (songs.isEmpty() && cached == null) {
+                        emit(Response.Error(failure.message ?: "error"))
+                        return@flow
+                    }
+                    break
                 }
-                HomeCache.setPlaylistSongs(clean, songs.toList())
+                songs.addAll(0, chunk)
+                emit(Response.Success(songs.toList()))
+                end = start
             }
+            if (songs.isNotEmpty()) HomeCache.setPlaylistSongs(clean, songs.toList())
         }
     }
 
@@ -915,7 +934,15 @@ class Api @Inject constructor(
             emit(Response.Success(likedOffline))
             return@flow
         }
-        Spotify.likedSongs(limit = 50).fold(
+        var pageSize = SONGS_PAGE_SIZE
+        // Falls back to the old page size if Spotify rejects the big one.
+        suspend fun fetchPage(offset: Int) =
+            Spotify.likedSongs(limit = pageSize, offset = offset).let { result ->
+                if (result.isSuccess || pageSize <= 50) return@let result
+                pageSize = 50
+                Spotify.likedSongs(limit = pageSize, offset = offset)
+            }
+        fetchPage(0).fold(
             onSuccess = { first ->
                 val models = first.items.map { it.track.toSongModel() }.toMutableList()
                 // Seed the local like registry so hearts/menus show these as liked
@@ -923,14 +950,14 @@ class Api @Inject constructor(
                 models.forEach { com.music.spotui.data.preferences.addLikedSongId(context, it.id.toString()) }
                 // First page immediately, then page through the whole library.
                 emit(Response.Success(models.toList()))
-                var offset = first.items.size
-                while (offset < first.total && first.items.isNotEmpty()) {
-                    val page = Spotify.likedSongs(limit = 50, offset = offset).getOrNull() ?: break
-                    if (page.items.isEmpty()) break
+                var offset = first.consumed
+                while (offset < first.total) {
+                    val page = fetchPage(offset).getOrNull() ?: break
+                    if (page.consumed == 0) break
                     val pageModels = page.items.map { it.track.toSongModel() }
                     pageModels.forEach { com.music.spotui.data.preferences.addLikedSongId(context, it.id.toString()) }
                     models += pageModels
-                    offset += page.items.size
+                    offset += page.consumed
                     emit(Response.Success(models.toList()))
                 }
             },
