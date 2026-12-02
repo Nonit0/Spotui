@@ -151,6 +151,9 @@ internal object TrackMatcher {
         return names.filterTo(mutableSetOf()) { it in hardNames }
     }
 
+    /** The markers in [value] that make it another recording (live, remix, cover…). */
+    internal fun hardMarkers(value: String): Set<String> = hardVersionMarkers(versionMarkers(value))
+
     internal fun ytmusicTransferScore(
         candidate: SongItem,
         expected: TrackMatchMetadata,

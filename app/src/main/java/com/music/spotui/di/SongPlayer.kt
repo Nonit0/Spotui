@@ -405,6 +405,8 @@ object SongPlayer {
         reloadIfPlaying: Boolean = true,
         clearAltStream: Boolean = true,
     ) {
+        // Only the "Invalidate cache" reset, not when just another audio was chosen.
+        if (clearAltStream) LyricsApi.invalidate(song)
         invalidateSongCacheByUrl(
             songUrl = song.url,
             context = context,
@@ -1557,6 +1559,7 @@ object SongPlayer {
         com.music.spotui.data.preferences.addDownload(appContext, song, outFile.absolutePath)
         downloadCoverImage(song.coverUri, java.io.File(dir, "${song.id}_cover.jpg"))
         // Eagerly cache lyrics so offline playback doesn't need a network round-trip.
+        LyricsApi.registerTracks(listOf(song))
         LyricsApi.removeFromCache(song.title, song.singer)
         val lyricsOk = runCatching {
             LyricsApi.fetch(song.title, song.singer, song.album, song.durationMs / 1000)
@@ -1629,6 +1632,7 @@ object SongPlayer {
         com.music.spotui.data.preferences.addDownload(appContext, song, outFile.absolutePath)
         downloadCoverImage(song.coverUri, java.io.File(dir, "${song.id}_cover.jpg"))
         // Eagerly cache lyrics so offline playback doesn't need a network round-trip.
+        LyricsApi.registerTracks(listOf(song))
         LyricsApi.removeFromCache(song.title, song.singer)
         val lyricsOk = runCatching {
             LyricsApi.fetch(song.title, song.singer, song.album, song.durationMs / 1000)

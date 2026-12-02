@@ -6,21 +6,33 @@ import com.music.spotui.data.entity.Lyrics
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val PREF_NAME = "LyricsCache"
+private const val PREF_NAME = "LyricsCacheV2"
+
+// Before IT-72: no source, no expiry, and shared by different versions of a song.
+private const val PREF_NAME_LEGACY = "LyricsCache"
 
 /**
- * Persistent disk cache for resolved lyrics. Keyed by the same
- * "cleanTitle|primaryArtist" key used by the in-memory cache in [LyricsApi].
+ * Persistent disk cache for resolved lyrics, with the key used by [LyricsApi].
  *
- * Only successful [Lyrics] results are persisted — misses are never written so
- * a transient network failure doesn't poison the disk cache and retries happen
- * naturally on the next launch.
- *
- * Lyrics are static content and never expire.
+ * Only successful results are persisted — misses are never written, so a transient
+ * network failure doesn't poison the cache and retries happen naturally.
  */
 object LyricsCachePref {
 
-    fun get(context: Context, key: String): Lyrics? {
+    class Entry(val lyrics: Lyrics, private val expiresAt: Long) {
+        val expired: Boolean get() = System.currentTimeMillis() >= expiresAt
+    }
+
+    @Volatile private var legacyDropped = false
+
+    private fun dropLegacy(context: Context) {
+        if (legacyDropped) return
+        legacyDropped = true
+        context.deleteSharedPreferences(PREF_NAME_LEGACY)
+    }
+
+    fun get(context: Context, key: String): Entry? {
+        dropLegacy(context)
         val json = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .getString(key, null) ?: return null
         return runCatching {
@@ -32,17 +44,15 @@ object LyricsCachePref {
                 val lo = arr.getJSONObject(i)
                 lines.add(LyricLine(timeMs = lo.getLong("t"), text = lo.getString("x")))
             }
-            Lyrics(lines = lines, synced = synced)
+            Entry(Lyrics(lines = lines, synced = synced), expiresAt = o.getLong("expiresAt"))
         }.getOrNull()
-            // Entries saved by older versions for songs without lyrics (IT-68).
-            ?.takeUnless { it.lines.size == 1 && it.lines[0].text == "null" }
     }
 
-    fun put(context: Context, key: String, lyrics: Lyrics) {
+    fun put(context: Context, key: String, lyrics: Lyrics, expiresAt: Long) {
         if (lyrics.isEmpty) return
         val o = JSONObject().apply {
             put("synced", lyrics.synced)
-            put("cachedAt", System.currentTimeMillis())
+            put("expiresAt", expiresAt)
             put("lines", JSONArray().apply {
                 for (l in lyrics.lines) {
                     put(JSONObject().apply {

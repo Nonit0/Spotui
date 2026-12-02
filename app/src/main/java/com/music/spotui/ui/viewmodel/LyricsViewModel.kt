@@ -74,12 +74,26 @@ class LyricsViewModel @Inject constructor(
 
     val translationsVisible: Boolean get() = translatedLines != null
 
+    private var reload: (() -> Unit)? = null
+
+    init {
+        viewModelScope.launch {
+            LyricsApi.invalidated.collect { (title, artist) ->
+                if (title == loadedTitle && artist == loadedArtist) {
+                    loadedKey = null
+                    reload?.invoke()
+                }
+            }
+        }
+    }
+
     fun load(title: String, artist: String, album: String, durationSec: Int) {
         val key = "$title|$artist"
         if (loadedKey == key && _state.value !is State.NotFound) return
         loadedKey = key
         loadedTitle = title
         loadedArtist = artist
+        reload = { load(title, artist, album, durationSec) }
         _state.value = State.Loading
         resetTranslationState()
         loadJob?.cancel()
@@ -107,7 +121,7 @@ class LyricsViewModel @Inject constructor(
         if (lyrics == null || lyrics.isEmpty) return
         val key = translationCacheKey(title, artist, sourceLanguage, targetLanguage)
         val cached = TranslationCachePref.get(context, key)
-        if (cached != null && cached.size == lyrics.lines.size) {
+        if (cached != null && cached.map { it.text } == lyrics.lines.map { it.text }) {
             translatedLines = cached
         }
     }

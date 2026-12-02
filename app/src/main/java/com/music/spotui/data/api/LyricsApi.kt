@@ -1,10 +1,12 @@
 package com.music.spotui.data.api
 
 import android.util.Log
+import com.metrolist.spotify.Spotify
 import com.music.spotui.MyApplication
 import com.music.spotui.data.entity.LyricLine
 import com.music.spotui.data.entity.Lyrics
 import com.music.spotui.data.preferences.LyricsCachePref
+import com.music.spotui.di.TrackMatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -25,7 +27,7 @@ object LyricsApi {
     private const val BASE = "https://lrclib.net/api"
     private const val UA = "SpotuiSpotifyClone (https://github.com/)"
 
-    // In-memory cache keyed by "title|artist" so re-opening the lyrics view (or the
+    // In-memory cache keyed by song (see cacheKey) so re-opening the lyrics view (or the
     // inline card + full-screen view, which both request the same track) is instant
     // and we never re-hit the network for a track we already resolved this session.
     // A miss is cached too, but only for MISS_RETRY_MS — a "not found" is often just
@@ -37,30 +39,43 @@ object LyricsApi {
     private val prefetchScope =
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
-    private fun cacheKey(title: String, artist: String) =
-        "${cleanTitle(title).lowercase()}|${artist.substringBefore(",").trim().lowercase()}"
+    /** What the play queue knows about a song: its Spotify id and real length. */
+    private class Track(val id: String, val durationSec: Int)
 
-    // Strip the noise Spotify puts in titles that LRCLIB doesn't know about:
-    // "Song - 2011 Remaster", "Song (feat. X)", "Song [Bonus Track]".
-    private val featTag = Regex("""\s*[(\[][^)\]]*(feat\.?|ft\.?|with )[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
-    private val bracketTag = Regex("""\s*[(\[][^)\]]*(remaster|remastered|live|version|edit|mono|stereo|deluxe|bonus)[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
-    private fun cleanTitle(title: String) =
-        title.substringBefore(" - ")
-            .replace(featTag, "")
-            .replace(bracketTag, "")
-            .trim()
+    // Full title and artists: "Song" and "Song - Remix" are different songs.
+    private fun songKey(title: String, artist: String) =
+        "${title.trim().lowercase()}|${artist.trim().lowercase()}"
 
-    // Play-queue registry: "title|artist" → Spotify track id, seeded by
-    // CurrentSongState.updateQueue so we can hit Spotify's own lyrics endpoint
-    // (the exact lyrics the official client shows) before falling back to LRCLIB.
-    private val trackIds = java.util.concurrent.ConcurrentHashMap<String, String>()
+    // By Spotify id whenever it is known, so no two songs share lyrics.
+    private fun cacheKey(title: String, artist: String): String {
+        val key = songKey(title, artist)
+        return tracks[key]?.let { "spotify:${it.id}" } ?: key
+    }
+
+    // Play-queue registry, seeded by CurrentSongState.updateQueue, so we can hit
+    // Spotify's own lyrics endpoint (the exact lyrics the official client shows)
+    // before falling back to LRCLIB, and match LRCLIB by the real length.
+    private val tracks = java.util.concurrent.ConcurrentHashMap<String, Track>()
 
     fun registerTracks(songs: List<com.music.spotui.data.entity.SongsModel>) {
         for (s in songs) {
             if (s.spotifyTrackId.isNotBlank() && s.title.isNotBlank()) {
-                trackIds[cacheKey(s.title, s.singer)] = s.spotifyTrackId
+                tracks[songKey(s.title, s.singer)] = Track(s.spotifyTrackId, s.durationMs / 1000)
             }
         }
+    }
+
+    private val _invalidated = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 8)
+    /** title to artist of each song whose lyrics were thrown away by the user. */
+    val invalidated: kotlinx.coroutines.flow.SharedFlow<Pair<String, String>> = _invalidated
+
+    /** "Invalidate cache": forget the lyrics of a song, on disk too, and look again. */
+    fun invalidate(song: com.music.spotui.data.entity.SongsModel) {
+        registerTracks(listOf(song))
+        val key = cacheKey(song.title, song.singer)
+        cache.remove(key)
+        LyricsCachePref.remove(MyApplication.instance, key)
+        _invalidated.tryEmit(song.title to song.singer)
     }
 
     /** Remove any cached entry (hit or miss) so the next fetch starts fresh. */
@@ -76,8 +91,8 @@ object LyricsApi {
         if (cached is Lyrics) return
         if (cached is Miss && System.currentTimeMillis() - cached.at < MISS_RETRY_MS) return
         // Disk cache is already warm — populate in-memory cache without network.
-        LyricsCachePref.get(MyApplication.instance, key)?.let { disk ->
-            cache[key] = disk
+        LyricsCachePref.get(MyApplication.instance, key)?.takeUnless { it.expired }?.let { disk ->
+            cache[key] = disk.lyrics
             return
         }
         prefetchScope.launch { runCatching { fetch(title, artist, album, durationSec) } }
@@ -90,63 +105,72 @@ object LyricsApi {
             is Miss -> if (System.currentTimeMillis() - cached.at < MISS_RETRY_MS) return null
         }
 
-        // 2nd-level cache: disk (survives process death). No expiry — lyrics are
-        // static content that never change for a given song.
+        // 2nd-level cache: disk (survives process death). Spotify's lyrics never expire;
+        // LRCLIB's do, but an expired copy still serves when there is nothing newer.
         val ctx = MyApplication.instance
-        LyricsCachePref.get(ctx, key)?.let { disk ->
-            cache[key] = disk
-            return disk
+        val disk = LyricsCachePref.get(ctx, key)
+        if (disk != null && !disk.expired) {
+            cache[key] = disk.lyrics
+            return disk.lyrics
         }
 
-        val primaryArtist = artist.substringBefore(",").trim()
-        val cleaned = cleanTitle(title)
+        val track = tracks[songKey(title, artist)]
+        val seconds = track?.durationSec?.takeIf { it > 0 } ?: durationSec
 
         // 1) Spotify's own color-lyrics — the exact synced lyrics the official app
         //    shows, keyed by track id, so no title/artist matching can go wrong.
-        // 2) LRCLIB fallback: exact get + fuzzy search fired CONCURRENTLY, then a
-        //    title-only search. Serial fallbacks used to stack 3 × 5s timeouts.
-        val result = fromSpotify(key) ?: kotlinx.coroutines.coroutineScope {
-            val exact = async(kotlinx.coroutines.Dispatchers.IO) {
-                getExact(cleaned, primaryArtist, album, durationSec)
+        val fromSpotify = track?.let { spotifyLyrics(it.id) }
+        fromSpotify?.getOrNull()?.let { lyrics ->
+            cache[key] = lyrics
+            LyricsCachePref.put(ctx, key, lyrics, expiresAt = Long.MAX_VALUE)
+            return lyrics
+        }
+
+        // 2) LRCLIB, only when it is clearly the same song.
+        val found = fromLrcLib(title, artist, album, seconds)
+        if (found == null) {
+            if (disk != null) {
+                cache[key] = disk.lyrics
+                return disk.lyrics
             }
-            val fuzzy = async(kotlinx.coroutines.Dispatchers.IO) {
-                search(cleaned, primaryArtist, durationSec)
-            }
-            exact.await()
-                ?: fuzzy.await()
-                ?: searchTitleOnly(cleaned, primaryArtist, durationSec)
+            // A concurrent request may have found them meanwhile.
+            (cache[key] as? Lyrics)?.let { return it }
+            cache[key] = Miss()
+            return null
         }
-        cache[key] = result ?: when (cache[key]) {
-            is Lyrics -> return cache[key] as Lyrics
-            else -> Miss()
-        }
-        // Persist successful results to disk so the next launch (or an offline
-        // downloaded track) can serve lyrics without a network round-trip.
-        if (result != null) {
-            LyricsCachePref.put(ctx, key, result)
-        }
-        return result
+        cache[key] = found
+        // If Spotify just failed (no "has no lyrics" answer), ask it again soon.
+        val spotifyHasNone = (fromSpotify?.exceptionOrNull() as? Spotify.SpotifyException)?.statusCode == 404
+        val ttl = if (spotifyHasNone) LRCLIB_TTL_MS else RETRY_SPOTIFY_TTL_MS
+        LyricsCachePref.put(ctx, key, found, expiresAt = System.currentTimeMillis() + ttl)
+        return found
     }
 
-    private suspend fun fromSpotify(key: String): Lyrics? {
-        val trackId = trackIds[key] ?: return null
+    private const val LRCLIB_TTL_MS = 30L * 24 * 60 * 60_000
+    private const val RETRY_SPOTIFY_TTL_MS = 24L * 60 * 60_000
+
+    private suspend fun spotifyLyrics(trackId: String): Result<Lyrics> {
         // The web token expires hourly — refresh before hitting color-lyrics.
-        runCatching {
-            SpotifyTokenProvider.ensureToken(com.music.spotui.MyApplication.instance)
-        }
-        return com.metrolist.spotify.Spotify.lyrics(trackId).fold(
-            onSuccess = { sp ->
-                Lyrics(
-                    lines = sp.lines.map { LyricLine(it.startMs, it.words) },
-                    synced = sp.synced,
-                )
-            },
-            onFailure = {
-                Log.d("LyricsApi", "spotify lyrics miss for $trackId: ${it.message}")
-                null
-            },
-        )
+        runCatching { SpotifyTokenProvider.ensureToken(MyApplication.instance) }
+        return Spotify.lyrics(trackId)
+            .map { sp -> Lyrics(lines = sp.lines.map { LyricLine(it.startMs, it.words) }, synced = sp.synced) }
+            .onFailure { Log.d("LyricsApi", "spotify lyrics miss for $trackId: ${it.message}") }
     }
+
+    private suspend fun fromLrcLib(title: String, artist: String, album: String, seconds: Int): Lyrics? =
+        kotlinx.coroutines.coroutineScope {
+            val primaryArtist = artist.substringBefore(",").trim()
+            // Without decorations ("Remastered"), but still the remix if it is a remix.
+            val core = TrackMatcher.coreTitle(title)
+            // Exact get + search fired CONCURRENTLY: serial fallbacks stacked timeouts.
+            val exact = async(kotlinx.coroutines.Dispatchers.IO) { getExact(core, primaryArtist, album, seconds) }
+            val fuzzy = async(kotlinx.coroutines.Dispatchers.IO) { search(core, title, artist, seconds) }
+            (exact.await() ?: fuzzy.await())?.let { return@coroutineScope it }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                // The artist may be spelled differently on LRCLIB (transliterations…).
+                searchTitleOnly(core, title, artist, seconds)
+            }
+        }
 
     private fun getExact(title: String, artist: String, album: String, durationSec: Int): Lyrics? {
         val url = buildString {
@@ -157,42 +181,50 @@ object LyricsApi {
             if (durationSec > 0) append("&duration=").append(durationSec)
         }
         val body = httpGet(url) ?: return null
-        return runCatching { parse(JSONObject(body)) }.getOrNull()
+        return runCatching {
+            JSONObject(body).takeIf {
+                LyricsMatcher.isSameSong(
+                    title = title,
+                    artist = artist,
+                    durationSec = durationSec,
+                    candidateTitle = it.textOrNull("trackName").orEmpty(),
+                    candidateArtist = it.textOrNull("artistName").orEmpty(),
+                    candidateDurationSec = it.optDouble("duration", 0.0),
+                )
+            }?.let(::parse)
+        }.getOrNull()
     }
 
-    private fun search(title: String, artist: String, durationSec: Int): Lyrics? =
-        searchUrl("$BASE/search?track_name=${enc(title)}&artist_name=${enc(artist)}", null, durationSec)
+    private fun search(query: String, title: String, artist: String, durationSec: Int): Lyrics? =
+        searchUrl(
+            "$BASE/search?track_name=${enc(query)}&artist_name=${enc(artist.substringBefore(",").trim())}",
+            title, artist, durationSec,
+        )
 
-    /**
-     * Title-only search for when the artist is spelled differently on LRCLIB
-     * (transliterations, "feat." in the artist field, …). Candidates whose artist
-     * loosely matches ours are strongly preferred so we don't sync a cover.
-     */
-    private fun searchTitleOnly(title: String, artist: String, durationSec: Int): Lyrics? =
-        searchUrl("$BASE/search?track_name=${enc(title)}", artist, durationSec)
+    private fun searchTitleOnly(query: String, title: String, artist: String, durationSec: Int): Lyrics? =
+        searchUrl("$BASE/search?track_name=${enc(query)}", title, artist, durationSec)
 
-    private fun searchUrl(url: String, preferArtist: String?, durationSec: Int): Lyrics? {
+    private fun searchUrl(url: String, title: String, artist: String, durationSec: Int): Lyrics? {
         val body = httpGet(url) ?: return null
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return null
-        if (arr.length() == 0) return null
-        // Prefer the candidate whose duration is closest, that has synced lyrics,
-        // and (for title-only searches) whose artist loosely matches ours.
-        var best: JSONObject? = null
-        var bestScore = Long.MAX_VALUE
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val hasSynced = o.textOrNull("syncedLyrics") != null
-            val dur = o.optInt("duration", 0)
-            val diff = if (durationSec > 0 && dur > 0) kotlin.math.abs(dur - durationSec).toLong() else 0L
-            val artistMismatch = if (preferArtist != null) {
-                val candidate = o.optString("artistName").lowercase()
-                val ours = preferArtist.lowercase()
-                if (candidate.contains(ours) || ours.contains(candidate)) 0 else 500_000
-            } else 0
-            val score = diff + (if (hasSynced) 0 else 100_000) + artistMismatch
-            if (score < bestScore) { bestScore = score; best = o }
-        }
-        return best?.let { runCatching { parse(it) }.getOrNull() }
+        // Among the candidates that are this song: synced first, then closest length.
+        return (0 until arr.length())
+            .mapNotNull { arr.optJSONObject(it) }
+            .filter {
+                LyricsMatcher.isSameSong(
+                    title = title,
+                    artist = artist,
+                    durationSec = durationSec,
+                    candidateTitle = it.textOrNull("trackName").orEmpty(),
+                    candidateArtist = it.textOrNull("artistName").orEmpty(),
+                    candidateDurationSec = it.optDouble("duration", 0.0),
+                )
+            }
+            .sortedWith(
+                compareBy<JSONObject> { if (it.textOrNull("syncedLyrics") != null) 0 else 1 }
+                    .thenBy { if (durationSec > 0) kotlin.math.abs(it.optDouble("duration", 0.0) - durationSec) else 0.0 },
+            )
+            .firstNotNullOfOrNull { runCatching { parse(it) }.getOrNull() }
     }
 
     // LRCLIB sends JSON null (e.g. instrumentals) and Android's optString turns it
