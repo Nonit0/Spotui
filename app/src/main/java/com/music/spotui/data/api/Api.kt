@@ -55,6 +55,8 @@ class Api @Inject constructor(
         const val DOWNLOADS_ID = "downloaded-offline"
         /** Songs requested per page when loading a playlist or Liked Songs. */
         private const val SONGS_PAGE_SIZE = 200
+        /** Pause between pages when re-reading in full a playlist already on screen. */
+        private const val BACKGROUND_PAGE_DELAY_MS = 400L
 
         @Volatile var albums: List<AlbumsModel>? = null
         @Volatile var artists: List<ArtistsModel>? = null
@@ -637,9 +639,11 @@ class Api @Inject constructor(
      * can start listening immediately without UI scroll jumps, loading older chunks in the
      * background.
      */
-    suspend fun getPlaylistSongs(playlistId: String): Flow<Response<List<SongsModel>>> = flow {
+    suspend fun getPlaylistSongs(playlistId: String, force: Boolean = false): Flow<Response<List<SongsModel>>> = flow {
         val clean = cleanId(playlistId)
-        val cached = HomeCache.getPlaylistSongs(clean)
+        val isLocal = playlistId.startsWith("local_pl_")
+        val entry = if (isLocal || clean.isBlank()) null else SongListCache.get(clean)
+        val cached = entry?.songs ?: if (isLocal) HomeCache.getPlaylistSongs(clean) else null
         if (cached != null) {
             emit(Response.Success(cached))
         } else {
@@ -683,43 +687,59 @@ class Api @Inject constructor(
                 Spotify.playlistTracks(clean, limit = 100, offset = offset)
             }
 
+        val startedAt = System.currentTimeMillis()
+
+        // With a copy on disk, reading the end of the playlist (where songs are added)
+        // is usually enough to know whether it changed.
+        if (entry != null && !force && !entry.isStale(SongListCache.PLAYLIST_FULL_CHECK_MS)) {
+            val start = maxOf(0, entry.total - SONGS_PAGE_SIZE / 2)
+            val page = fetchPage(start).getOrNull() ?: return@flow // offline: keep the copy
+            val tail = page.items.map { it.track?.toSongModel() }
+            // Entries dropped while parsing would shift the positions.
+            val merged = if (tail.size == page.consumed) {
+                SongListMerge.mergeTail(entry.songs, entry.total, tail, start, page.total)
+            } else {
+                null
+            }
+            if (merged != null) {
+                if (merged.size != entry.songs.size || page.total != entry.total) {
+                    SongListCache.put(clean, merged, page.total, entry.verifiedAt, startedAt)
+                    emit(Response.Success(merged))
+                }
+                return@flow
+            }
+        }
+
+        // Full read: on screen as it arrives the first time, silently (and without
+        // hurry) over a copy.
+        suspend fun progress(songs: List<SongsModel>) {
+            if (cached == null) emit(Response.Success(songs.toList()))
+            else if (!force) kotlinx.coroutines.delay(BACKGROUND_PAGE_DELAY_MS)
+        }
+
         val probeResult = if (isReverse) fetchPage(0, limit = 1) else fetchPage(0)
-        if (probeResult.isFailure) {
+        val probe = probeResult.getOrNull()
+        if (probe == null) {
             val error = probeResult.exceptionOrNull()
             Log.e("Api", "getPlaylistSongs probe failed", error)
-            if (cached == null) {
-                emit(Response.Error(error?.message ?: "error"))
-            }
+            if (cached == null) emit(Response.Error(error?.message ?: "error"))
             return@flow
         }
-
-        val probe = probeResult.getOrThrow()
         val total = probe.total
-
-        if (total == 0) {
-            HomeCache.setPlaylistSongs(clean, emptyList())
-            emit(Response.Success(emptyList()))
-            return@flow
-        }
-
-        if (cached != null && cached.size == total) {
-            return@flow
-        }
+        val songs = mutableListOf<SongsModel>()
 
         if (!isReverse) {
-            val songs = probe.items.mapNotNull { it.track?.toSongModel() }.toMutableList()
-            emit(Response.Success(songs.toList()))
+            songs += probe.items.mapNotNull { it.track?.toSongModel() }
+            progress(songs)
             var offset = probe.consumed
             while (offset < total) {
-                val page = fetchPage(offset).getOrNull() ?: break
+                val page = fetchPage(offset).getOrNull() ?: return@flow
                 if (page.consumed == 0) break
                 songs += page.items.mapNotNull { it.track?.toSongModel() }
                 offset += page.consumed
-                emit(Response.Success(songs.toList()))
+                progress(songs)
             }
-            HomeCache.setPlaylistSongs(clean, songs.toList())
         } else {
-            val songs = mutableListOf<SongsModel>()
             var end = total
             while (end > 0) {
                 // Aligned chunk [start, end), read forwards: the server may answer
@@ -727,31 +747,26 @@ class Api @Inject constructor(
                 val start = (end - 1) / pageSize * pageSize
                 val chunk = mutableListOf<SongsModel>()
                 var offset = start
-                var failure: Throwable? = null
                 while (offset < end) {
                     val result = fetchPage(offset, limit = minOf(pageSize, end - offset))
                     val page = result.getOrNull()
                     if (page == null) {
-                        failure = result.exceptionOrNull()
-                        break
+                        if (songs.isEmpty() && cached == null) {
+                            emit(Response.Error(result.exceptionOrNull()?.message ?: "error"))
+                        }
+                        return@flow
                     }
                     if (page.consumed == 0) break
                     chunk += page.items.mapNotNull { it.track?.toSongModel() }
                     offset += page.consumed
                 }
-                if (failure != null) {
-                    if (songs.isEmpty() && cached == null) {
-                        emit(Response.Error(failure.message ?: "error"))
-                        return@flow
-                    }
-                    break
-                }
                 songs.addAll(0, chunk)
-                emit(Response.Success(songs.toList()))
+                progress(songs)
                 end = start
             }
-            if (songs.isNotEmpty()) HomeCache.setPlaylistSongs(clean, songs.toList())
         }
+        SongListCache.put(clean, songs, total, System.currentTimeMillis(), startedAt)
+        if (cached == null || songs != cached) emit(Response.Success(songs.toList()))
     }
 
     /**
@@ -1007,7 +1022,9 @@ class Api @Inject constructor(
                 com.music.spotui.data.preferences.removeLikedSongId(context, it.id.toString())
             }
         }
-        SongListCache.put(LIKED_SONGS_ID, songs, first.total, System.currentTimeMillis(), startedAt)
+        // An incomplete read is kept, but checked in full next time.
+        val verifiedAt = if (offset >= first.total) System.currentTimeMillis() else 0L
+        SongListCache.put(LIKED_SONGS_ID, songs, first.total, verifiedAt, startedAt)
         if (cached == null || songs != cached.songs) emit(Response.Success(songs))
     }
 

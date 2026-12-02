@@ -62,6 +62,7 @@ object SpotifySync {
                 Spotify.addTracksToPlaylist(playlistId, listOf("spotify:track:$trackId")).isSuccess
             if (ok) {
                 membershipCache[playlistId]?.add(trackId)
+                SongListCache.markStale(Api.HomeCache.cleanId(playlistId))
                 Api.HomeCache.invalidatePlaylist(playlistId)
             }
             if (!ok) Log.w(TAG, "failed adding track $trackId to playlist $playlistId")
@@ -86,6 +87,7 @@ object SpotifySync {
                 Spotify.removeTracksFromPlaylist(playlistId, refs).isSuccess
             if (ok) {
                 membershipCache[playlistId]?.remove(trackId)
+                SongListCache.removeTrack(Api.HomeCache.cleanId(playlistId), trackId)
                 Api.HomeCache.invalidatePlaylist(playlistId)
             }
             if (!ok) Log.w(TAG, "failed removing track $trackId from playlist $playlistId")

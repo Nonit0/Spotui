@@ -339,7 +339,12 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
             }
         ) {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-            Box(modifier = Modifier.fillMaxSize()) {
+            val refreshing by playlistViewModel.refreshing.collectAsState()
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { playlistViewModel.refresh() },
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier

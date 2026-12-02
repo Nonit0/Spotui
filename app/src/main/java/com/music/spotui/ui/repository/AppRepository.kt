@@ -23,7 +23,7 @@ class AppRepository @Inject constructor(private val api : Api) {
 
     suspend fun provideArtistOverview(artistName: String, artistId: String = "") = api.getArtistOverview(artistName, artistId)
 
-    suspend fun providePlaylistSongs(playlistId: String) = api.getPlaylistSongs(playlistId)
+    suspend fun providePlaylistSongs(playlistId: String, force: Boolean = false) = api.getPlaylistSongs(playlistId, force)
 
     suspend fun providePlaylist(playlistId: String) = api.getPlaylist(playlistId)
 

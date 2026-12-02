@@ -73,8 +73,29 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             repository.providePlaylist(playlistId).collect { _playlist.value = it }
         }
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.providePlaylistSongs(playlistId).collect { _songs.value = it }
+        loadSongs(playlistId, force = false)
+    }
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing
+    private var songsJob: kotlinx.coroutines.Job? = null
+
+    /** Pull to refresh: read the whole playlist again from Spotify. */
+    fun refresh() {
+        val id = playlistKey ?: return
+        if (_refreshing.value) return
+        _refreshing.value = true
+        loadSongs(id, force = true)
+    }
+
+    private fun loadSongs(playlistId: String, force: Boolean) {
+        songsJob?.cancel()
+        songsJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.providePlaylistSongs(playlistId, force).collect { _songs.value = it }
+            } finally {
+                if (force) _refreshing.value = false
+            }
         }
     }
 }
