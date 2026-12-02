@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Release |
 | Depende de | IT-73 |
-| Estado | ⏳ Publicándose |
+| Estado | ✅ Publicada |
 
 ## 1. Qué hacer
 Subir la versión a `1.6.3` (`versionCode` `202612020`) y publicar la release con IT-65 a IT-73.
@@ -32,4 +32,4 @@ Release `v1.6.3` como *Latest* con `Spotui_v1.6.3.apk` firmada con `CN=Nonit0`; 
 ## 7. Registro
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
-| 2026-12-02 | ⏳ Publicándose | `:app:assembleRelease` y tests de `:app` y `:spotify` en verde en local | |
+| 2026-12-02 | ✅ Publicada | Tests en verde; workflow 46975832930 en verde; `Spotui_v1.6.3.apk` firmada `CN=Nonit0`, versionCode 202612020; publicada como *Latest*. Falta probar la actualización desde la app (IT-63) | `b1c31e5` |
