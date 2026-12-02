@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-64 |
-| Estado | ⏳ Pendiente de compilar y de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Pedir 200 canciones por página (antes 100; Liked Songs, 50).

@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-72 |
-| Estado | ⏳ Pendiente de compilar y de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Ampliar el margen de duración, añadir KuGou y completar las letras de las canciones descargadas.

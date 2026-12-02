@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-68 |
-| Estado | ⏳ Pendiente de compilar y de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página.

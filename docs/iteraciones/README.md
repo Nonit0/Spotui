@@ -106,15 +106,16 @@ Reglas extra de esta fase:
 | [IT-62](IT-62-version-1-6-1.md) | Versión 1.6.1 y release | `versionName` 1.6.1 / `versionCode` 202611260; tag `v1.6.1` → borrador de release por Actions | Release | IT-60, IT-61 | ✅ publicada |
 | [IT-63](IT-63-actualizacion-automatica.md) | Actualizar desde la app | Descarga la APK sola en Wi-Fi con progreso e instala con `PackageInstaller`; la 1.ª vez confirma el usuario, luego (Android 12+) sin diálogo | Código | IT-62 | ⏳ pendiente de prueba manual |
 | [IT-64](IT-64-version-1-6-2.md) | Versión 1.6.2 y release | `versionName` 1.6.2 / `versionCode` 202611261; release con IT-63 | Release | IT-63 | ✅ publicada |
-| [IT-65](IT-65-playlists-de-200-en-200.md) | Cargar playlists de 200 en 200 | Pedir 200 canciones por página (antes 100; Liked Songs, 50). | Código | IT-64 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-66](IT-66-retroceso-reinicia-cancion.md) | El botón de retroceso reinicia la canción | Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior. | Código | IT-65 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-67](IT-67-busqueda-youtube-mas-estricta.md) | Que la canción de YouTube sea la correcta | Corregir qué se pide al buscador y cómo se elige el resultado. | Código | IT-66 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-68](IT-68-letra-null.md) | No mostrar "null" como letra | S37: mensaje genérico si LRCLIB no trae letra | Código | IT-67 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ⏳ sin compilar, pendiente de prueba manual |
-| [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ⏳ sin compilar, pendiente de prueba manual |
+| [IT-65](IT-65-playlists-de-200-en-200.md) | Cargar playlists de 200 en 200 | Pedir 200 canciones por página (antes 100; Liked Songs, 50). | Código | IT-64 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-66](IT-66-retroceso-reinicia-cancion.md) | El botón de retroceso reinicia la canción | Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior. | Código | IT-65 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-67](IT-67-busqueda-youtube-mas-estricta.md) | Que la canción de YouTube sea la correcta | Corregir qué se pide al buscador y cómo se elige el resultado. | Código | IT-66 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-68](IT-68-letra-null.md) | No mostrar "null" como letra | S37: mensaje genérico si LRCLIB no trae letra | Código | IT-67 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-74](IT-74-version-1-6-3.md) | Versión 1.6.3 y release | `versionName` 1.6.3 / `versionCode` 202612020; release con IT-65 a IT-73 | Release | IT-73 | ⏳ publicándose |
 
 #### Correspondencia fase 1 → fase 2
 

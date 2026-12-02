@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-71 |
-| Estado | ⏳ Pendiente de compilar y de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Que no se acepten ni se guarden para siempre letras de otra canción (S36).

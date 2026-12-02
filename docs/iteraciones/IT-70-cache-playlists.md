@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-69 |
-| Estado | ⏳ Pendiente de compilar y de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista.
