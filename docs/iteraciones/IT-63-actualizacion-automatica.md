@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-62 |
-| Estado | ⏳ Pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Que la actualización se baje e instale desde la propia app, como en Google Play, en vez de abrir el
@@ -49,3 +49,4 @@ navegador para descargar la APK.
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-11-26 | ⏳ Hecha, compila | `:app:compileDebugKotlin` OK; falta probar en el móvil (necesita una versión publicada mayor que la instalada) | `7adf649` |
+| 2026-12-03 | ✅ Probada | El usuario actualiza de la 1.6.2 a la 1.6.3 desde la app en el móvil | `7adf649` |
