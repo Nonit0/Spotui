@@ -7,6 +7,7 @@ import com.music.spotui.data.entity.LyricLine
 import com.music.spotui.data.entity.Lyrics
 import com.music.spotui.data.preferences.LyricsCachePref
 import com.music.spotui.di.TrackMatcher
+import com.music.spotui.lyrics.KuGouLyricsProvider
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -127,7 +128,8 @@ object LyricsApi {
         }
 
         // 2) LRCLIB, only when it is clearly the same song.
-        val found = fromLrcLib(title, artist, album, seconds)
+        // 3) KuGou, with the same requirement.
+        val found = fromLrcLib(title, artist, album, seconds) ?: fromKuGou(title, artist, seconds)
         if (found == null) {
             if (disk != null) {
                 cache[key] = disk.lyrics
@@ -156,6 +158,42 @@ object LyricsApi {
             .map { sp -> Lyrics(lines = sp.lines.map { LyricLine(it.startMs, it.words) }, synced = sp.synced) }
             .onFailure { Log.d("LyricsApi", "spotify lyrics miss for $trackId: ${it.message}") }
     }
+
+    private suspend fun fromKuGou(title: String, artist: String, seconds: Int): Lyrics? {
+        val lrc = KuGouLyricsProvider.getLyrics(title, artist, TrackMatcher.coreTitle(title), seconds) ?: return null
+        return parseLrc(lrc).takeIf { it.isNotEmpty() }?.let { Lyrics(it, synced = true) }
+    }
+
+    /**
+     * Downloaded songs must have their lyrics without a connection: look for the ones
+     * missing, a few at a time. A song with no lyrics anywhere is retried weekly.
+     */
+    suspend fun fillDownloads(context: android.content.Context) {
+        val tried = context.getSharedPreferences("LyricsDownloadsTried", android.content.Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        com.music.spotui.data.preferences.getDownloadedEntries(context)
+            .map { it.first }
+            .filter { it.title.isNotBlank() && now - tried.getLong(it.id.toString(), 0L) > DOWNLOAD_RETRY_MS }
+            .filter { song ->
+                val key = song.spotifyTrackId.takeIf { it.isNotBlank() }?.let { "spotify:$it" }
+                    ?: cacheKey(song.title, song.singer)
+                LyricsCachePref.get(context, key) == null
+            }
+            .take(MAX_DOWNLOADS_PER_LAUNCH)
+            .forEach { song ->
+                if (cm.activeNetwork == null) return
+                registerTracks(listOf(song))
+                val lyrics = fetch(song.title, song.singer, song.album, song.durationMs / 1000)
+                if (lyrics == null && cm.activeNetwork != null) {
+                    tried.edit().putLong(song.id.toString(), now).apply()
+                }
+                kotlinx.coroutines.delay(1_500)
+            }
+    }
+
+    private const val DOWNLOAD_RETRY_MS = 7L * 24 * 60 * 60_000
+    private const val MAX_DOWNLOADS_PER_LAUNCH = 60
 
     private suspend fun fromLrcLib(title: String, artist: String, album: String, seconds: Int): Lyrics? =
         kotlinx.coroutines.coroutineScope {

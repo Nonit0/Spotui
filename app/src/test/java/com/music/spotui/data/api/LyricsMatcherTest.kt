@@ -28,7 +28,10 @@ class LyricsMatcherTest {
     fun rejectsOtherTitle() = assertFalse(same(candidateTitle = "Save Your Tears"))
 
     @Test
-    fun rejectsOtherLength() = assertFalse(same(candidateDuration = 215.0))
+    fun lengthMayDifferALittle() {
+        assertTrue(same(candidateDuration = 218.0))
+        assertFalse(same(candidateDuration = 225.0))
+    }
 
     @Test
     fun remixAndOriginalAreDifferent() {
@@ -41,5 +44,6 @@ class LyricsMatcherTest {
     fun oneOfTheArtistsIsEnough() {
         assertTrue(same(artist = "The Weeknd, ROSALÍA"))
         assertTrue(same(candidateArtist = "The Weeknd feat. Rosalía"))
+        assertTrue(same(candidateArtist = "The Weeknd、ROSALÍA"))
     }
 }

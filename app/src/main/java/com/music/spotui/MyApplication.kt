@@ -57,6 +57,11 @@ class MyApplication : Application(){
         appScope.launch { runCatching { api.getHomeFeed().collect {} } }
         appScope.launch { runCatching { api.getAlbums().collect {} } }
         appScope.launch { runCatching { api.getArtists().collect {} } }
+        // Once the app has settled, get the lyrics missing from downloaded songs.
+        appScope.launch {
+            kotlinx.coroutines.delay(20_000)
+            runCatching { com.music.spotui.data.api.LyricsApi.fillDownloads(this@MyApplication) }
+        }
         // Pre-warm the YouTube playback pipeline so the first tap doesn't pay for
         // cold-starting the player.js parser and BotGuard WebView (~2-4s combined).
         appScope.launch {

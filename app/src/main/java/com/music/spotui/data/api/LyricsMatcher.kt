@@ -5,8 +5,8 @@ import kotlin.math.abs
 
 /** Whether an LRCLIB entry is really the song being played. Pure functions. */
 internal object LyricsMatcher {
-    /** Synced lyrics of a recording this much longer or shorter would drift. */
-    private const val MAX_DURATION_DIFF_SEC = 5.0
+    /** Room for a different intro or ending; title, artist and version must match anyway. */
+    private const val MAX_DURATION_DIFF_SEC = 20.0
 
     fun isSameSong(
         title: String,
@@ -32,7 +32,7 @@ internal object LyricsMatcher {
         if (artist.isBlank() || candidate.isBlank()) return false
         // LRCLIB may list only one of the artists, or join them ("A feat. B", "A & B").
         val ours = artist.split(",").map { it.trim() }.filter { it.isNotBlank() }
-        val theirs = candidate.split(Regex("""\s*(?:,|&|;|/|\bfeat\b\.?|\bft\b\.?|\bx\b)\s*""", RegexOption.IGNORE_CASE))
+        val theirs = candidate.split(Regex("""\s*(?:,|&|;|、|/|\bfeat\b\.?|\bft\b\.?|\bx\b)\s*""", RegexOption.IGNORE_CASE))
             .filter { it.isNotBlank() } + candidate
         return ours.any { a -> theirs.any { TrackMatcher.bigramSimilarity(a, it) >= 0.7 } } ||
             TrackMatcher.bigramSimilarity(artist, candidate) >= 0.7
