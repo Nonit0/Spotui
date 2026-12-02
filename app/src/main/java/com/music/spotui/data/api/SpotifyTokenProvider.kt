@@ -20,13 +20,16 @@ object SpotifyTokenProvider {
     private const val TAG = "SpotifyTokenProvider"
     private val mutex = Mutex()
     private var expiresAtMs: Long = 0L
+    private var tokenSpDc: String = ""
 
     suspend fun ensureToken(context: Context): Boolean = mutex.withLock {
         val now = System.currentTimeMillis()
-        if (Spotify.accessToken != null && now < expiresAtMs - 60_000L) {
+        val spDc = SpotifySession.spDc(context)
+        // The token must belong to the current session: after switching accounts the old
+        // one would load (and cache) somebody else's lists.
+        if (Spotify.accessToken != null && tokenSpDc == spDc && now < expiresAtMs - 60_000L) {
             return@withLock true
         }
-        val spDc = SpotifySession.spDc(context)
         if (spDc.isBlank()) {
             Log.w(TAG, "No sp_dc cookie set — Spotify data unavailable")
             return@withLock false
@@ -34,6 +37,7 @@ object SpotifyTokenProvider {
         SpotifyAuth.fetchAccessToken(spDc).fold(
             onSuccess = { token ->
                 Spotify.accessToken = token.accessToken
+                tokenSpDc = spDc
                 expiresAtMs = token.accessTokenExpirationTimestampMs
                 Log.d(TAG, "Spotify token refreshed")
                 true

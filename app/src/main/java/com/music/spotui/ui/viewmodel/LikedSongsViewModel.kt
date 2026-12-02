@@ -41,9 +41,29 @@ class LikedSongsViewModel @Inject constructor(
         currentSongState.updateSongState(coverUri, title, singer, playingState, songId, songIndex, album)
     }
 
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing
+    private var loadJob: kotlinx.coroutines.Job? = null
+
     init {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.provideLikedSongs().collect { _songs.value = it }
+        load(force = false)
+    }
+
+    /** Pull to refresh: read the whole list again from Spotify. */
+    fun refresh() {
+        if (_refreshing.value) return
+        loadJob?.cancel()
+        _refreshing.value = true
+        load(force = true)
+    }
+
+    private fun load(force: Boolean) {
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.provideLikedSongs(force).collect { _songs.value = it }
+            } finally {
+                if (force) _refreshing.value = false
+            }
         }
     }
 

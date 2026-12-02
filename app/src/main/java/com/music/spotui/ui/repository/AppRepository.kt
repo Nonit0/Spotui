@@ -39,7 +39,7 @@ class AppRepository @Inject constructor(private val api : Api) {
 
     suspend fun provideRecommendations(seedTrackIds: List<String>) = api.getRecommendations(seedTrackIds)
 
-    suspend fun provideLikedSongs() = api.getLikedSongs()
+    suspend fun provideLikedSongs(force: Boolean = false) = api.getLikedSongs(force)
 
     suspend fun provideAccount() = api.getAccount()
 

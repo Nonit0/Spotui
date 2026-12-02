@@ -6,6 +6,8 @@ import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.models.SpotifyAlbum
 import com.metrolist.spotify.models.SpotifyArtist
 import com.metrolist.spotify.models.SpotifyTrack
+import com.music.spotui.data.cache.SongListCache
+import com.music.spotui.data.cache.SongListMerge
 import com.music.spotui.data.entity.AlbumsModel
 import com.music.spotui.data.entity.PodcastModel
 import com.music.spotui.data.entity.ArtistOverviewModel
@@ -88,6 +90,7 @@ class Api @Inject constructor(
             albums = null; artists = null; home = null; library = null
             playlistSongsCache.clear()
             playlistDetailCache.clear()
+            SongListCache.clear()
         }
     }
 
@@ -924,9 +927,11 @@ class Api @Inject constructor(
     }
 
     /** The user's Spotify "Liked Songs" (saved tracks) as playable songs. */
-    suspend fun getLikedSongs(): Flow<Response<List<SongsModel>>> = flow {
-        emit(Response.Loading())
+    suspend fun getLikedSongs(force: Boolean = false): Flow<Response<List<SongsModel>>> = flow {
+        val cached = SongListCache.get(LIKED_SONGS_ID)
+        if (cached != null) emit(Response.Success(cached.songs)) else emit(Response.Loading())
         if (!SpotifyTokenProvider.ensureToken(context)) {
+            if (cached != null) return@flow
             val downloaded = com.music.spotui.data.preferences.getDownloadedSongs(context)
             val likedOffline = downloaded.filter {
                 com.music.spotui.data.preferences.isSongLiked(context, it.id.toString())
@@ -942,27 +947,68 @@ class Api @Inject constructor(
                 pageSize = 50
                 Spotify.likedSongs(limit = pageSize, offset = offset)
             }
-        fetchPage(0).fold(
-            onSuccess = { first ->
-                val models = first.items.map { it.track.toSongModel() }.toMutableList()
-                // Seed the local like registry so hearts/menus show these as liked
-                // and unliking them can be mirrored back to Spotify.
-                models.forEach { com.music.spotui.data.preferences.addLikedSongId(context, it.id.toString()) }
-                // First page immediately, then page through the whole library.
-                emit(Response.Success(models.toList()))
-                var offset = first.consumed
-                while (offset < first.total) {
-                    val page = fetchPage(offset).getOrNull() ?: break
-                    if (page.consumed == 0) break
-                    val pageModels = page.items.map { it.track.toSongModel() }
-                    pageModels.forEach { com.music.spotui.data.preferences.addLikedSongId(context, it.id.toString()) }
-                    models += pageModels
-                    offset += page.consumed
-                    emit(Response.Success(models.toList()))
+        // Seed the local like registry so hearts/menus show these as liked
+        // and unliking them can be mirrored back to Spotify.
+        fun markLiked(songs: List<SongsModel>) = songs.forEach {
+            com.music.spotui.data.preferences.addLikedSongId(context, it.id.toString())
+        }
+
+        val startedAt = System.currentTimeMillis()
+        val firstResult = fetchPage(0)
+        val first = firstResult.getOrNull()
+        if (first == null) {
+            val error = firstResult.exceptionOrNull()
+            Log.e("Api", "getLikedSongs failed", error)
+            if (cached == null) emit(Response.Error(error?.message ?: "error"))
+            return@flow
+        }
+        val firstSongs = first.items.map { it.track.toSongModel() }
+
+        // One page is usually enough: nothing changed, or songs were added on top.
+        if (cached != null && !force && !cached.isStale(SongListCache.LIKED_FULL_CHECK_MS)) {
+            val merged = SongListMerge.mergeHead(cached.songs, cached.total, firstSongs, first.total)
+            if (merged != null) {
+                if (merged.size != cached.songs.size) {
+                    markLiked(merged.take(merged.size - cached.songs.size))
+                    val songs = merged.distinctBy { it.id }
+                    SongListCache.put(LIKED_SONGS_ID, songs, first.total, cached.verifiedAt, startedAt)
+                    emit(Response.Success(songs))
                 }
-            },
-            onFailure = { Log.e("Api", "getLikedSongs failed", it); emit(Response.Error(it.message ?: "error")) },
-        )
+                return@flow
+            }
+        }
+
+        // Full read: page by page on screen the first time, silently over a cached copy.
+        val models = firstSongs.toMutableList()
+        if (cached == null) {
+            markLiked(firstSongs)
+            emit(Response.Success(models.distinctBy { it.id }))
+        }
+        var offset = first.consumed
+        while (offset < first.total) {
+            val page = fetchPage(offset).getOrNull() ?: return@flow
+            if (page.consumed == 0) break
+            val pageModels = page.items.map { it.track.toSongModel() }
+            models += pageModels
+            offset += page.consumed
+            if (cached == null) {
+                markLiked(pageModels)
+                emit(Response.Success(models.distinctBy { it.id }))
+            }
+        }
+        // The screen keys rows by song: a page that shifted meanwhile must not repeat one.
+        val songs = models.distinctBy { it.id }
+        if (cached != null) {
+            val liked = songs.mapTo(HashSet()) { it.id }
+            val known = cached.songs.mapTo(HashSet()) { it.id }
+            markLiked(songs.filter { it.id !in known })
+            // Unliked from Spotify itself.
+            if (offset >= first.total) cached.songs.filter { it.id !in liked }.forEach {
+                com.music.spotui.data.preferences.removeLikedSongId(context, it.id.toString())
+            }
+        }
+        SongListCache.put(LIKED_SONGS_ID, songs, first.total, System.currentTimeMillis(), startedAt)
+        if (cached == null || songs != cached.songs) emit(Response.Success(songs))
     }
 
     /** The logged-in user's account (name, email, avatar, plan) for settings. */

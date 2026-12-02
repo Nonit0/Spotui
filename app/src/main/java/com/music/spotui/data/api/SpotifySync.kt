@@ -5,6 +5,7 @@ import android.util.Log
 import com.metrolist.spotify.Spotify
 import com.metrolist.spotify.models.SpotifyPlaylist
 import com.metrolist.spotify.models.SpotifyPlaylistTrack
+import com.music.spotui.data.cache.SongListCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,8 +23,11 @@ object SpotifySync {
     private const val TAG = "SpotifySync"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun setTrackSaved(context: Context, trackId: String, saved: Boolean) =
+    fun setTrackSaved(context: Context, trackId: String, saved: Boolean) {
+        // A new like is picked up by the first-page check when the list is opened.
+        if (!saved) scope.launch { SongListCache.removeTrack(Api.LIKED_SONGS_ID, trackId) }
         setSaved(context, trackId, "spotify:track:$trackId", saved)
+    }
 
     fun setAlbumSaved(context: Context, albumId: String, saved: Boolean) =
         setSaved(context, albumId, "spotify:album:$albumId", saved)

@@ -188,7 +188,12 @@ fun LikedSongsScreen(navController: NavController) {
             }
         ) {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-            Box(modifier = Modifier.fillMaxSize()) {
+            val refreshing by likedSongsViewModel.refreshing.collectAsState()
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { likedSongsViewModel.refresh() },
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
