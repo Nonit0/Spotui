@@ -13,9 +13,10 @@ import com.metrolist.innertube.utils.YouTubeUrlParser
 import com.metrolist.music.constants.AudioQuality
 import com.metrolist.music.utils.YTPlayerUtils
 import com.music.spotui.data.api.LyricsApi
-import com.music.spotui.di.TrackMatcher.CandidateScore
+import com.music.spotui.di.TrackMatcher.coreTitle
 import com.music.spotui.di.TrackMatcher.featSearchPattern
-import com.music.spotui.di.TrackMatcher.isAcceptableMatch
+import com.music.spotui.di.TrackMatcher.rankAccepted
+import com.music.spotui.di.TrackMatcher.rankBestEffort
 import com.music.spotui.di.TrackMatcher.ytmusicTransferScore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -389,8 +390,8 @@ object SongPlayer {
         sourceCache.remove(song)
         qualityCache.remove(song)
         qualityTierCache.remove(song)
-        videoCandidatesCache.remove("$song|FILTER_SONG")
-        videoCandidatesCache.remove("$song|FILTER_VIDEO")
+        videoCandidatesCache.remove("$song|${YouTube.SearchFilter.FILTER_SONG.value}")
+        videoCandidatesCache.remove("$song|${YouTube.SearchFilter.FILTER_VIDEO.value}")
         appCtx?.let { ctx ->
             com.music.spotui.data.preferences.clearCachedVideoId(ctx, song)
             com.music.spotui.data.preferences.clearCachedStream(ctx, song)
@@ -1670,7 +1671,7 @@ object SongPlayer {
         forPlayback: Boolean = false,
     ): List<String> {
         val cacheKey = "$query|${filter.value}"
-        videoCandidatesCache[cacheKey]?.let { return it }
+        videoCandidatesCache[cacheKey]?.takeIf { it.isNotEmpty() }?.let { return it }
         appCtx?.let { ctx ->
             com.music.spotui.data.preferences.getCachedVideoIds(ctx, cacheKey)?.let { cached ->
                 videoCandidatesCache[cacheKey] = cached
@@ -1681,19 +1682,40 @@ object SongPlayer {
             updateResolveStatus(true, "Searching YouTube videos...")
         }
         val wantExplicit = explicitRegistry[query]
+        // Plain "title artist", like a person would type. The word "explicit" is NOT part
+        // of it: it dragged in songs and playlists actually called that.
         val baseSearchText = searchTextForPlayback(query)
-        // Append "explicit" to the YouTube search query when Spotify says the
-        // track is explicit — increases the chance YouTube returns the correct
-        // version instead of the clean/radio edit.
-        val searchText = if (wantExplicit == true) "$baseSearchText explicit" else baseSearchText
+        val searchText = baseSearchText
         // A raw YouTube videoId is 11 chars with no spaces — accept it directly.
         if (searchText.length == 11 && !searchText.contains(' ')) return listOf(searchText)
-        val hits = YouTube.search(searchText, filter)
-            .onFailure { Log.w(TAG, "resolveVideoId: YouTube search failed for: $searchText", it) }
-            .getOrNull()
-            ?.items
-            ?.filterIsInstance<SongItem>()
-            .orEmpty()
+        suspend fun searchHits(text: String): List<SongItem> =
+            YouTube.search(text, filter)
+                .onFailure { Log.w(TAG, "resolveVideoId: YouTube search failed for: $text", it) }
+                .getOrNull()
+                ?.items
+                ?.filterIsInstance<SongItem>()
+                .orEmpty()
+        val exactMeta = ensureSpotifyMatchMetadata(query)
+        fun score(items: List<SongItem>) =
+            exactMeta?.let { meta -> items.map { ytmusicTransferScore(it, meta, durationRegistry[query] ?: 0) } }.orEmpty()
+        var hits = searchHits(searchText)
+        var transferScored = score(hits)
+        if (exactMeta != null) {
+            // One refined search when the plain one didn't find it (or only the wrong
+            // clean/explicit edition): without Spotify's decorations, main artist only.
+            val accepted = rankAccepted(transferScored, wantExplicit)
+            val refined = "${coreTitle(exactMeta.title)} ${exactMeta.artist.substringBefore(",").trim()}".trim()
+            val retryText = when {
+                accepted.isEmpty() && refined != searchText -> refined
+                accepted.isEmpty() && exactMeta.album.isNotBlank() -> "$refined ${exactMeta.album}"
+                wantExplicit == true && accepted.none { it.item.explicit } -> "$refined explicit"
+                else -> null
+            }
+            if (retryText != null) {
+                hits = (hits + searchHits(retryText)).distinctBy { it.id }
+                transferScored = score(hits)
+            }
+        }
         if (hits.isEmpty()) {
             Log.w(TAG, "resolveVideoId: no YouTube song results for: $searchText")
             return emptyList()
@@ -1707,7 +1729,6 @@ object SongPlayer {
         // length, so it never ties the real track once duration is in the score.
         fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
         val qn = norm(baseSearchText)
-        val exactMeta = ensureSpotifyMatchMetadata(query)
         val wantSec = durationRegistry[query]?.let { it / 1000 }
         val scored = hits.map { h ->
             val cleanTitle = norm(h.title.substringBefore('(').substringBefore('['))
@@ -1719,11 +1740,6 @@ object SongPlayer {
             if (wantSec != null && hDur != null && kotlin.math.abs(hDur - wantSec) <= 4) s += 2
             h to s
         }
-        val transferScored = if (exactMeta != null) {
-            hits.map { ytmusicTransferScore(it, exactMeta, durationRegistry[query] ?: 0) }
-        } else {
-            emptyList()
-        }
         // A hit is "verified" as the right recording when its artist matches the
         // query, OR (when we know the Spotify length) its duration is within ~4s.
         fun verified(h: SongItem): Boolean {
@@ -1734,25 +1750,9 @@ object SongPlayer {
         }
         fun explicitFirst(list: List<SongItem>) =
             if (wantExplicit != null) list.sortedByDescending { it.explicit == wantExplicit } else list
+        var confident = true
         val ordered = if (transferScored.isNotEmpty()) {
-            val accepted = transferScored
-                .filter { it.isAcceptableMatch(wantExplicit) }
-                .let { pool ->
-                    // Hard filter: when the Spotify track has an explicit flag and at
-                    // least one acceptable candidate matches, discard the rest so a
-                    // clean version can never win over an available explicit one.
-                    if (wantExplicit != null) {
-                        val matching = pool.filter { it.item.explicit == wantExplicit }
-                        if (matching.isNotEmpty()) matching else pool
-                    } else {
-                        pool
-                    }
-                }
-                .sortedWith(
-                    compareByDescending<CandidateScore> { it.item.explicit == wantExplicit || wantExplicit == null }
-                        .thenByDescending { it.score }
-                )
-                .map { it.item }
+            val accepted = rankAccepted(transferScored, wantExplicit).map { it.item }
             if (accepted.isEmpty()) {
                 val best = transferScored.maxByOrNull { it.score }
                 Log.w(
@@ -1765,7 +1765,8 @@ object SongPlayer {
                         "album=${"%.2f".format(best?.albumScore ?: 0.0)} " +
                         "alt=${best?.unexpectedAlternates.orEmpty().joinToString("/")}), falling back to best-effort",
                 )
-                transferScored.sortedByDescending { it.score }.map { it.item }
+                confident = false
+                rankBestEffort(transferScored).map { it.item }
             } else {
                 accepted.distinctBy { it.id }
             }
@@ -1783,7 +1784,11 @@ object SongPlayer {
             (explicitFirst(verifiedRanked) + explicitFirst(restRanked)).distinctBy { it.id }
         }
 
-        if (ordered.isEmpty()) return emptyList()
+        if (ordered.isEmpty()) {
+            // Nothing resembles the song: better "not found" than playing another one.
+            videoCandidatesCache[cacheKey] = emptyList()
+            return emptyList()
+        }
         val chosen = ordered.first()
         if (transferScored.isEmpty() && !verified(chosen)) {
             Log.w(TAG, "resolveVideoId: no verified match for: $searchText (want=${wantSec}s) — best-effort '${chosen.title}'")
@@ -1806,7 +1811,17 @@ object SongPlayer {
         if (resolvedIds.isNotEmpty()) {
             videoCandidatesCache[cacheKey] = resolvedIds
             appCtx?.let { ctx ->
-                com.music.spotui.data.preferences.setCachedVideoIds(ctx, cacheKey, resolvedIds)
+                // The media cache is keyed by track: drop the audio of a previous, different
+                // choice so both files don't get mixed.
+                val previous = com.music.spotui.data.preferences.getLegacyCachedVideoIds(ctx, cacheKey)
+                if (previous != null) {
+                    if (previous.firstOrNull() != resolvedIds.first()) clearMediaCacheForTrack(ctx, query)
+                    com.music.spotui.data.preferences.clearLegacyCachedVideoIds(ctx, cacheKey)
+                }
+                // A doubtful choice is not remembered, so it gets another chance next launch.
+                if (confident) {
+                    com.music.spotui.data.preferences.setCachedVideoIds(ctx, cacheKey, resolvedIds)
+                }
             }
         }
         return resolvedIds

@@ -1,8 +1,25 @@
 package com.music.spotui.data.preferences
 
 import android.content.Context
+import com.metrolist.innertube.YouTube
 
-private const val PREF_RESOLVED_VIDEOS = "ResolvedVideosCache"
+// v2: the choices made before IT-67 (looser matching) must not be reused.
+private const val PREF_RESOLVED_VIDEOS = "ResolvedVideosCacheV2"
+private const val PREF_RESOLVED_VIDEOS_LEGACY = "ResolvedVideosCache"
+
+/** What the pre-IT-67 search had picked for this key, if anything. */
+fun getLegacyCachedVideoIds(context: Context, cacheKey: String): List<String>? =
+    context.getSharedPreferences(PREF_RESOLVED_VIDEOS_LEGACY, Context.MODE_PRIVATE)
+        .getString(cacheKey, null)
+        ?.split(",")
+        ?.filter { it.isNotBlank() }
+
+fun clearLegacyCachedVideoIds(context: Context, cacheKey: String) {
+    context.getSharedPreferences(PREF_RESOLVED_VIDEOS_LEGACY, Context.MODE_PRIVATE)
+        .edit()
+        .remove(cacheKey)
+        .apply()
+}
 
 fun getCachedVideoIds(context: Context, cacheKey: String): List<String>? {
     val raw = context.getSharedPreferences(PREF_RESOLVED_VIDEOS, Context.MODE_PRIVATE)
@@ -23,8 +40,8 @@ fun clearCachedVideoId(context: Context, songQuery: String) {
     val prefs = context.getSharedPreferences(PREF_RESOLVED_VIDEOS, Context.MODE_PRIVATE)
     // Clear both song and video search cache keys for this query
     prefs.edit()
-        .remove("$songQuery|FILTER_SONG")
-        .remove("$songQuery|FILTER_VIDEO")
+        .remove("$songQuery|${YouTube.SearchFilter.FILTER_SONG.value}")
+        .remove("$songQuery|${YouTube.SearchFilter.FILTER_VIDEO.value}")
         .apply()
 }
 

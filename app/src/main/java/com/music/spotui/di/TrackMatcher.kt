@@ -23,6 +23,8 @@ internal object TrackMatcher {
         val albumScore: Double?,
         val alternatePenalty: Double,
         val unexpectedAlternates: List<String>,
+        val durationDiffSec: Double? = null,
+        val expectedDurationSec: Double = 0.0,
     )
 
     internal fun normalizedForMatch(value: String): String =
@@ -85,6 +87,28 @@ internal object TrackMatcher {
         }
     }
 
+    // Noise that does not change which recording it is: "(Official Video)",
+    // "(feat. X)", "[2011 Remaster]", " - Remastered 2011", " - From the film…".
+    private const val NOISE =
+        """official|lyrics?|visuali[sz]er|video\s?clip|videoclip|audio|hd|hq|4k|remaster(ed)?|mono|stereo|bonus track|from|feat|ft|with|single version|album version|radio edit|version oficial|letra"""
+    private val noiseBracket = Regex("""\s*[(\[][^)\]]*\b($NOISE)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+    private val noiseSuffix = Regex("""\s+-\s+[^-]*\b($NOISE)\b.*$""", RegexOption.IGNORE_CASE)
+
+    /** [title] without the decorations that Spotify and YouTube write differently.
+     *  Decorations that name another version (live, remix…) are kept. */
+    internal fun coreTitle(title: String): String {
+        fun strip(match: MatchResult) =
+            if (hardVersionMarkers(versionMarkers(match.value)).isEmpty()) "" else match.value
+        return title
+            .replace(noiseBracket, ::strip)
+            .replace(noiseSuffix, ::strip)
+            .trim()
+            .ifBlank { title }
+    }
+
+    private fun titleSimilarity(a: String, b: String): Double =
+        maxOf(bigramSimilarity(a, b), bigramSimilarity(coreTitle(a), coreTitle(b)))
+
     private data class VersionMarker(
         val name: String,
         val pattern: Regex,
@@ -138,10 +162,17 @@ internal object TrackMatcher {
             if (split.size == 2) candidateTitle = split[1].trim()
         }
 
-        val titleScore = bigramSimilarity(candidateTitle, expected.title)
-        val uploaderArtistScore = bigramSimilarity(
-            candidate.artists.joinToString(" ") { it.name },
-            expected.artist,
+        val titleScore = maxOf(
+            titleSimilarity(candidateTitle, expected.title),
+            // A video title may carry no "Artist - " prefix at all.
+            if (candidate.isVideoSong) titleSimilarity(candidate.title, expected.title) else 0.0,
+        )
+        // YouTube often lists only the main artist of a collaboration (or several where
+        // Spotify has one), so also compare the main artist with each listed one.
+        val primaryArtist = expected.artist.substringBefore(",").trim()
+        val uploaderArtistScore = maxOf(
+            bigramSimilarity(candidate.artists.joinToString(" ") { it.name }, expected.artist),
+            candidate.artists.maxOfOrNull { bigramSimilarity(it.name, primaryArtist) } ?: 0.0,
         )
         val titleArtistScore = if (candidate.isVideoSong) {
             bigramSimilarity(candidate.title.substringBefore("-"), expected.artist)
@@ -166,16 +197,20 @@ internal object TrackMatcher {
         }
 
         val expectedMarkers = versionMarkers(expected.title)
+        // "Nirvana - Come As You Are" from "MTV Unplugged": only the album says so.
+        val toleratedMarkers = expectedMarkers + versionMarkers(expected.album)
         val candidateMarkers = versionMarkers(
             listOf(
                 candidate.title,
                 candidate.album?.name.orEmpty(),
             ).joinToString(" "),
         )
-        val unexpectedAlternates = (candidateMarkers - expectedMarkers).toList().sorted()
+        val unexpectedAlternates = (candidateMarkers - toleratedMarkers).toList().sorted()
         val hardUnexpected = hardVersionMarkers(unexpectedAlternates).size
         val softUnexpected = unexpectedAlternates.size - hardUnexpected
-        val alternatePenalty = hardUnexpected * 1.75 + softUnexpected * 0.65
+        // The other way round: Spotify asks for the remix/live take and this is the original.
+        val hardMissing = hardVersionMarkers(expectedMarkers - candidateMarkers).size
+        val alternatePenalty = (hardUnexpected + hardMissing) * 1.75 + softUnexpected * 0.65
 
         val parts = mutableListOf(titleScore, artistScore)
         durationScore?.let { parts += it * 5.0 }
@@ -192,8 +227,52 @@ internal object TrackMatcher {
             albumScore = albumScore,
             alternatePenalty = alternatePenalty,
             unexpectedAlternates = unexpectedAlternates,
+            durationDiffSec = if (expectedDurationSec > 0 && candidateDuration != null) {
+                abs(candidateDuration - expectedDurationSec)
+            } else {
+                null
+            },
+            expectedDurationSec = expectedDurationSec,
         )
     }
+
+    /** A length this far off is another recording (music videos get room for an intro). */
+    private fun CandidateScore.durationPlausible(): Boolean {
+        val diff = durationDiffSec ?: return true
+        val allowed = if (item.isVideoSong) {
+            maxOf(30.0, expectedDurationSec * 0.15)
+        } else {
+            maxOf(15.0, expectedDurationSec * 0.10)
+        }
+        return diff <= allowed
+    }
+
+    /** Best first. Title weighs more than in [CandidateScore.score], where duration dominates:
+     *  another song by the same artist with the same length must not win. */
+    private fun CandidateScore.rank(): Double = score + titleScore * 1.5 + artistEvidenceScore * 0.5
+
+    /**
+     * Acceptable candidates, best first. A candidate with the wanted explicit flag goes
+     * before one without it, but only if it is really the same song (an unrelated explicit
+     * track must not beat the right one).
+     */
+    internal fun rankAccepted(candidates: List<CandidateScore>, wantExplicit: Boolean?): List<CandidateScore> {
+        val accepted = candidates
+            .filter { it.isAcceptableMatch(wantExplicit) }
+            .sortedByDescending { it.rank() }
+        val best = accepted.firstOrNull() ?: return emptyList()
+        if (wantExplicit == null) return accepted
+        val (sameSong, others) = accepted.partition {
+            it.item.explicit == wantExplicit && it.titleScore >= best.titleScore - 0.15
+        }
+        return sameSong + others
+    }
+
+    /** Last resort when nothing is acceptable: only what still looks like the same song. */
+    internal fun rankBestEffort(candidates: List<CandidateScore>): List<CandidateScore> =
+        candidates
+            .filter { it.titleScore >= 0.35 && it.artistEvidenceScore >= 0.25 }
+            .sortedByDescending { it.rank() }
 
     internal fun CandidateScore.isAcceptableMatch(wantExplicit: Boolean? = null): Boolean {
         val durationStrong = durationScore?.let { it >= 0.94 } ?: false
@@ -220,7 +299,8 @@ internal object TrackMatcher {
         val hasUnexpectedHardAlternate = hardVersionMarkers(unexpectedAlternates).isNotEmpty()
         return score >= minScore &&
             !hasUnexpectedHardAlternate &&
-            titleScore >= 0.45 &&
+            durationPlausible() &&
+            titleScore >= (if (durationStrong) 0.45 else 0.55) &&
             (
                 artistEvidenceScore >= 0.32 ||
                     (albumUseful && artistEvidenceScore >= 0.18) ||

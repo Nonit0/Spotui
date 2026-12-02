@@ -109,12 +109,64 @@ class TrackMatcherTest {
 
     @Test
     fun explicitMismatchRaisesTheBar() {
-        // No album and a 65 s duration gap: score = (1 + 1 + 5 * 0.35) / 3 * 2 = 2.5,
-        // above the normal minimum (2.25) but below the explicit-mismatch one (2.85).
-        val result = score(song(album = null, duration = 265, explicit = false))
-        assertEquals(2.5, result.score, 1e-9)
+        val result = score(song()).copy(score = 2.5)
         assertTrue(result.isAcceptableMatch())
         assertTrue(result.isAcceptableMatch(wantExplicit = false))
         assertFalse(result.isAcceptableMatch(wantExplicit = true))
+    }
+
+    @Test
+    fun rejectsSameSongWithVeryDifferentLength() {
+        assertFalse(score(song(duration = 265)).isAcceptableMatch())
+    }
+
+    @Test
+    fun coreTitleDropsNoiseButKeepsVersions() {
+        assertEquals("Song", TrackMatcher.coreTitle("Song - Remastered 2011"))
+        assertEquals("Song", TrackMatcher.coreTitle("Song (Official Video)"))
+        assertEquals("Song - Live From Wembley", TrackMatcher.coreTitle("Song - Live From Wembley"))
+        assertEquals("From Now On", TrackMatcher.coreTitle("From Now On"))
+    }
+
+    @Test
+    fun missingRemixIsPenalised() {
+        val wanted = expected.copy(title = "Blinding Lights - Remix")
+        val original = TrackMatcher.ytmusicTransferScore(song(), wanted, expectedDurationMs)
+        val remix = TrackMatcher.ytmusicTransferScore(song(title = "Blinding Lights (Remix)"), wanted, expectedDurationMs)
+        assertTrue(remix.score > original.score + 1.5)
+    }
+
+    @Test
+    fun markerOfTheExpectedAlbumIsNotUnexpected() {
+        val wanted = expected.copy(album = "MTV Unplugged")
+        val result = TrackMatcher.ytmusicTransferScore(song(album = "MTV Unplugged"), wanted, expectedDurationMs)
+        assertTrue(result.isAcceptableMatch())
+    }
+
+    @Test
+    fun mainArtistIsEnoughForCollaborations() {
+        val wanted = expected.copy(artist = "The Weeknd, Some Very Long Guest Name, Another Guest")
+        val result = TrackMatcher.ytmusicTransferScore(song(), wanted, expectedDurationMs)
+        assertEquals(1.0, result.artistEvidenceScore, 1e-9)
+    }
+
+    @Test
+    fun explicitFlagDoesNotBeatTheRightSong() {
+        val right = score(song(duration = 197))
+        val other = score(song(title = "Blinding Nights Again", explicit = true))
+        assertEquals(right, TrackMatcher.rankAccepted(listOf(other, right), wantExplicit = true).first())
+    }
+
+    @Test
+    fun explicitEditionOfTheSameSongGoesFirst() {
+        val clean = score(song())
+        val explicit = score(song(duration = 203, explicit = true))
+        assertEquals(explicit, TrackMatcher.rankAccepted(listOf(clean, explicit), wantExplicit = true).first())
+    }
+
+    @Test
+    fun bestEffortDropsUnrelatedSongs() {
+        val unrelated = score(song(title = "Save Your Tears", artist = "Taylor Swift"))
+        assertTrue(TrackMatcher.rankBestEffort(listOf(unrelated)).isEmpty())
     }
 }
