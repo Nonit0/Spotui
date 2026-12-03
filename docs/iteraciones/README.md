@@ -121,7 +121,7 @@ Reglas extra de esta fase:
 | [IT-77](IT-77-abrir-album-por-id.md) | Abrir el álbum exacto | Abrir álbumes y singles por su id de Spotify, no por el nombre | Código | IT-76 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-78](IT-78-play-artista-completo.md) | Play del artista completo | *Play* y *aleatorio* del artista ponen todas sus canciones | Código | IT-77 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-79](IT-79-remates-1-6-4.md) | Remates antes de la 1.6.4 | S40 a S43: álbum exacto desde la canción, álbumes enteros, descargas sin conexión | Código | IT-78 | ⏳ compila, pendiente de prueba manual |
-| [IT-80](IT-80-version-1-6-4.md) | Versión 1.6.4 y release | `versionName` 1.6.4 / `versionCode` 202612030; release con IT-75 a IT-79 | Release | IT-79 | ⏳ publicándose |
+| [IT-80](IT-80-version-1-6-4.md) | Versión 1.6.4 y release | `versionName` 1.6.4 / `versionCode` 202612030; release con IT-75 a IT-79 | Release | IT-79 | ✅ publicada |
 
 #### Correspondencia fase 1 → fase 2
 
