@@ -9,6 +9,7 @@ import com.music.spotui.data.preferences.getAlternativeStream
 import com.music.spotui.data.preferences.getCachedVideoIds
 import com.metrolist.innertube.YouTube
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,7 +31,8 @@ object ReportApi {
     private const val URL = "https://spotui-reports.nonit0.dev/report"
     private const val PREF = "PendingReports"
     private const val KEY = "reports"
-    private const val MAX_PENDING = 20
+    private const val MAX_PENDING = 100
+    private const val FLUSH_DELAY_MS = 15_000L
 
     private val SPOTIFY_ID = Regex("[A-Za-z0-9]{22}")
 
@@ -78,11 +80,21 @@ object ReportApi {
         result
     }
 
-    /** Retries the reports that could not be sent. */
+    /**
+     * Sends the reports kept for later, slowly enough for the server's limit. Stops when
+     * one cannot be sent: the rest stay for the next start.
+     */
     suspend fun flush(context: Context) = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val pending = loadPending(context)
-            if (pending.isNotEmpty()) savePending(context, pending.filter { post(it) == Result.RETRY })
+        while (true) {
+            val done = mutex.withLock {
+                val pending = loadPending(context)
+                val first = pending.firstOrNull() ?: return@withLock true
+                if (post(first) == Result.RETRY) return@withLock true
+                savePending(context, pending.drop(1))
+                pending.size == 1
+            }
+            if (done) break
+            delay(FLUSH_DELAY_MS)
         }
     }
 
