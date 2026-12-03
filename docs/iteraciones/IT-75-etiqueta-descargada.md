@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-74 |
-| Estado | ⏳ Sin compilar, pendiente de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Marcar en las listas las canciones descargadas, también con conexión.
@@ -30,3 +30,4 @@ Icono de descarga pequeño delante del título en Liked Songs, playlists, álbum
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-03 | ⏳ Escrita | Sin compilar | `2ffdc79` |
+| 2026-12-03 | ⏳ Compila | `:app:compileDebugKotlin` y tests de `:app` y `:spotify` en verde |  |
