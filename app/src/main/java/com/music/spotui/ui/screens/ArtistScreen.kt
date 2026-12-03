@@ -69,6 +69,7 @@ import com.music.spotui.ui.components.SavedInSheet
 import com.music.spotui.ui.components.SongOptionsSheet
 import com.music.spotui.ui.navigation.Routes
 import com.music.spotui.ui.navigation.albumRoute
+import com.music.spotui.ui.navigation.artistReleasesRoute
 import com.music.spotui.ui.navigation.artistRoute
 import com.music.spotui.ui.navigation.playlistRoute
 import com.music.spotui.ui.theme.AppBackground
@@ -365,7 +366,7 @@ private fun ArtistOverviewContent(
             if (overview.popularReleases.size > 4) {
                 item {
                     ShowAllButton {
-                        navController.navigate("${Routes.ArtistReleases.route}/$artistName")
+                        navController.navigate(artistReleasesRoute(displayName, overview.id))
                     }
                 }
             }
@@ -708,11 +709,11 @@ private fun releaseYear(album: AlbumsModel): String = album.time.take(4)
 
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
-fun ArtistReleasesScreen(navController: NavController, artistName: String) {
+fun ArtistReleasesScreen(navController: NavController, artistName: String, artistId: String = "") {
     val artistViewModel: ArtistViewModel = hiltViewModel()
     val overview by artistViewModel.overview.collectAsState()
 
-    LaunchedEffect(artistName) { artistViewModel.loadArtistOverview(artistName) }
+    LaunchedEffect(artistName, artistId) { artistViewModel.loadArtistOverview(artistName, artistId) }
 
     Surface(
         modifier = Modifier

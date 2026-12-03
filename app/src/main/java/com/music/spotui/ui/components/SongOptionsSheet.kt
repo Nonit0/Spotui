@@ -61,7 +61,6 @@ import com.music.spotui.data.preferences.addLikedSongId
 import com.music.spotui.data.preferences.isSongLiked
 import com.music.spotui.data.preferences.removeLikedSongId
 import com.music.spotui.ui.navigation.Routes
-import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.navigation.artistRoute
 import com.music.spotui.ui.theme.AppPalette
 
@@ -239,7 +238,9 @@ fun SongOptionsSheet(
                 onDismiss()
             }
             SongMenuRow(Icons.Default.Add, "Go to album", enabled = song.album.isNotBlank(), trailingArrow = true) {
-                navController.navigate(albumRoute(song.album, song.singer))
+                playerViewModel.goToAlbum(song.spotifyTrackId, song.album, song.singer) { route ->
+                    navController.navigate(route)
+                }
                 onDismiss()
             }
             SongMenuRow(Icons.Default.Share, "Share") {

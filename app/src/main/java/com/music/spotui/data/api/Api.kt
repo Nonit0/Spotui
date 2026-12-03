@@ -58,6 +58,11 @@ class Api @Inject constructor(
         const val DOWNLOADS_ID = "downloaded-offline"
         /** Songs requested per page when loading a playlist or Liked Songs. */
         private const val SONGS_PAGE_SIZE = 200
+        // Album of each track seen this session, so "Go to album" does not guess by name.
+        private val albumIds = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+        fun albumIdOf(trackId: String): String? = albumIds[trackId]
+
         private const val ARTIST_SONGS_PARALLEL = 4
 
         // Last artist played in full, so pressing play again does not ask for everything again.
@@ -109,6 +114,7 @@ class Api @Inject constructor(
         isrc?.takeIf { it.isNotBlank() }?.let {
             com.music.spotui.di.SongPlayer.registerIsrc(id, it)
         }
+        album?.id?.takeIf { it.isNotBlank() }?.let { albumIds[id] = it }
         return SongsModel(
             id = stableId("track:$id"),
             title = name.take(128),
@@ -642,7 +648,7 @@ class Api @Inject constructor(
         // Opened by id: never guess another album by its name.
         if (albumId.isNotBlank()) {
             Spotify.album(albumId).fold(
-                onSuccess = { full -> emit(Response.Success(full.tracks?.items.orEmpty().map { it.toSongModel() })) },
+                onSuccess = { emitAlbum(it) },
                 onFailure = { Log.e("Api", "getAlbumSongs failed", it); emit(Response.Error(it.message ?: "error")) },
             )
             return@flow
@@ -653,7 +659,7 @@ class Api @Inject constructor(
         } else null
 
         if (directAlbum != null) {
-            emit(Response.Success(directAlbum.tracks?.items.orEmpty().map { it.toSongModel() }))
+            emitAlbum(directAlbum)
             return@flow
         }
 
@@ -670,9 +676,19 @@ class Api @Inject constructor(
             emit(Response.Success(emptyList())); return@flow
         }
         Spotify.album(foundId).fold(
-            onSuccess = { full -> emit(Response.Success(full.tracks?.items.orEmpty().map { it.toSongModel() })) },
+            onSuccess = { emitAlbum(it) },
             onFailure = { Log.e("Api", "getAlbumSongs failed", it); emit(Response.Error(it.message ?: "error")) },
         )
+    }
+
+    /** The first tracks of an album at once, and all of them if there are more. */
+    private suspend fun kotlinx.coroutines.flow.FlowCollector<Response<List<SongsModel>>>.emitAlbum(album: SpotifyAlbum) {
+        val first = album.tracks?.items.orEmpty()
+        emit(Response.Success(first.map { it.toSongModel() }))
+        if (album.totalTracks > first.size) {
+            Spotify.albumTracks(album.id).getOrNull()?.takeIf { it.size > first.size }
+                ?.let { all -> emit(Response.Success(all.map { it.toSongModel() })) }
+        }
     }
 
     /**

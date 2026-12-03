@@ -54,6 +54,10 @@ fun artistRoute(name: String, id: String = ""): String {
     else "$base?id=${android.net.Uri.encode(id)}"
 }
 
+/** Builds the route of all the releases of an artist, by id when known. */
+fun artistReleasesRoute(name: String, id: String = ""): String =
+    "${Routes.ArtistReleases.route}/${android.net.Uri.encode(name)}?id=${android.net.Uri.encode(id)}"
+
 /**
  * Builds an album route, optionally carrying the artist so same-named albums by
  * different artists resolve to the right one, and the Spotify [id] when known, which

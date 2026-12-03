@@ -133,7 +133,6 @@ import com.music.spotui.di.RepeatMode
 import com.music.spotui.di.SongPlayer
 import com.music.spotui.ui.components.Snackbar
 import com.music.spotui.ui.navigation.Routes
-import com.music.spotui.ui.navigation.albumRoute
 import com.music.spotui.ui.theme.AppBackground
 import com.music.spotui.ui.theme.AppPalette
 import com.music.spotui.ui.viewmodel.PlayerViewModel
@@ -2150,7 +2149,9 @@ fun PlayerOptionsSheet(
                     enabled = realAlbum.isNotBlank()
                 ) {
                     onDismiss()
-                    navController.navigate(albumRoute(realAlbum, singer))
+                    playerViewModel.goToAlbum(currentSong?.spotifyTrackId.orEmpty(), realAlbum, singer) { route ->
+                        navController.navigate(route)
+                    }
                 }
                 PlayerMenuRow(
                     icon = Icons.Default.Person,

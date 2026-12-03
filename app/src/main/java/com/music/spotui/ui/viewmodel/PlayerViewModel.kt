@@ -249,6 +249,18 @@ class PlayerViewModel @Inject constructor(private val currentSongState: CurrentS
         }
     }
 
+    /** Opens the exact album of a track; by name only if its id cannot be found. */
+    fun goToAlbum(trackId: String, albumName: String, artist: String, navigate: (route: String) -> Unit) {
+        viewModelScope.launch {
+            val albumId = withContext(Dispatchers.IO) {
+                if (trackId.isBlank()) null
+                else com.music.spotui.data.api.Api.HomeCache.albumIdOf(trackId)
+                    ?: com.metrolist.spotify.Spotify.track(trackId).getOrNull()?.album?.id
+            }
+            navigate(com.music.spotui.ui.navigation.albumRoute(albumName, artist, albumId.orEmpty()))
+        }
+    }
+
     @Volatile private var awaitingRadioContinue = false
 
     /** Waits (max ~10s) for the autoplay radio to extend the queue past

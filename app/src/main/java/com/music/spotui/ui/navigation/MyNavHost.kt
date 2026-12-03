@@ -213,9 +213,12 @@ fun MyNavHost(
             sId?.let { ShowScreen(navHostController, showId = it, showName = name) }
         }
 
-        composable("${Routes.ArtistReleases.route}/{aString}") { navBackStackEntry ->
+        composable(
+            "${Routes.ArtistReleases.route}/{aString}?id={artistId}",
+            arguments = listOf(navArgument("artistId") { defaultValue = "" }),
+        ) { navBackStackEntry ->
             val aId = navBackStackEntry.arguments?.getString("aString")
-            aId?.let { ArtistReleasesScreen(navHostController, it) }
+            aId?.let { ArtistReleasesScreen(navHostController, it, navBackStackEntry.arguments?.getString("artistId").orEmpty()) }
         }
 
         composable(

@@ -13,6 +13,9 @@ private fun isOnline(cm: ConnectivityManager): Boolean =
     cm.getNetworkCapabilities(cm.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
+fun isOnline(context: Context): Boolean =
+    isOnline(context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+
 /** Whether the phone has a network right now; follows the changes while on screen. */
 @Composable
 fun rememberIsOnline(): State<Boolean> {

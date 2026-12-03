@@ -915,7 +915,12 @@ object SongPlayer {
         if (forPlayback) {
             updateResolveStatus(true, "Checking alternative source...")
         }
-        alternativeStreamForPlayback(song, appContext)?.let { alt ->
+        val alternative = alternativeStreamForPlayback(song, appContext)?.takeUnless {
+            // Without a connection, the download is better than a video that cannot load.
+            it.isYouTube && !com.music.spotui.util.isOnline(appContext) &&
+                com.music.spotui.data.preferences.downloadedPathForQuery(appContext, song) != null
+        }
+        alternative?.let { alt ->
             return when {
                 alt.isLocal -> {
                     if (forPlayback) {
