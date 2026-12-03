@@ -915,7 +915,7 @@ private fun openLibraryEntry(entry: LibraryEntry, navController: NavController) 
     if (entry.spotifyId == Api.HomeCache.LIKED_SONGS_ID) navController.navigate(Routes.Liked.route)
     else if (entry.spotifyId == Api.HomeCache.DOWNLOADS_ID) navController.navigate(Routes.Downloads.route)
     else if (entry.isPlaylist) navController.navigate(playlistRoute(entry.spotifyId, entry.name))
-    else navController.navigate(albumRoute(entry.name, entry.artists))
+    else navController.navigate(albumRoute(entry.name, entry.artists, entry.spotifyId))
 }
 
 /**

@@ -249,7 +249,7 @@ fun HomeScreen(navController: NavController){
 
 private fun onHomeItemClick(navController: NavController, item: HomeItem) {
     when (item) {
-        is HomeItem.Album -> navController.navigate(albumRoute(item.name, item.artists.ifBlank { item.subtitle }))
+        is HomeItem.Album -> navController.navigate(albumRoute(item.name, item.artists.ifBlank { item.subtitle }, item.id))
         is HomeItem.Artist -> navController.navigate(artistRoute(item.name, item.id))
         is HomeItem.Playlist ->
             if (item.id.isNotBlank()) navController.navigate(playlistRoute(item.id, item.name))
@@ -689,7 +689,7 @@ private fun LatestReleaseCard(
             scope.launch {
                 try {
                     var played = false
-                    homeViewModel.getAlbumSongs(album.name, album.artists).collect { res ->
+                    homeViewModel.getAlbumSongs(album.name, album.artists, album.spotifyId).collect { res ->
                         if (!played && res is Response.Success && !res.data.isNullOrEmpty()) {
                             played = true
                             val songs = res.data
@@ -708,7 +708,7 @@ private fun LatestReleaseCard(
                         }
                     }
                     if (!played) {
-                        navController.navigate(albumRoute(album.name, album.artists))
+                        navController.navigate(albumRoute(album.name, album.artists, album.spotifyId))
                     }
                 } finally {
                     isPlayingLoading = false
@@ -724,7 +724,7 @@ private fun LatestReleaseCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .clickable {
-                navController.navigate(albumRoute(album.name, album.artists))
+                navController.navigate(albumRoute(album.name, album.artists, album.spotifyId))
             }
     ) {
         Column(
@@ -897,7 +897,7 @@ private fun LatestReleaseCard(
                         .clip(RoundedCornerShape(8.dp))
                         .clickable {
                             showBottomSheet = false
-                            navController.navigate(albumRoute(album.name, album.artists))
+                            navController.navigate(albumRoute(album.name, album.artists, album.spotifyId))
                         }
                         .padding(vertical = 12.dp, horizontal = 8.dp)
                 ) {
@@ -1151,7 +1151,7 @@ private fun HomeAudiobooksFeedContent(
                             modifier = Modifier
                                 .width(140.dp)
                                 .clickable {
-                                    navController.navigate(albumRoute(ab.name, ab.artists))
+                                    navController.navigate(albumRoute(ab.name, ab.artists, ab.spotifyId))
                                 }
                         ) {
                             GlideImage(
@@ -1474,7 +1474,7 @@ fun HomePlaylistGrid(navController: NavController, albums: List<AlbumsModel>) {
                             ) {
                                 val albumModel = chunkedAlbums[it][album]
                                 Log.d("check", albumModel.name)
-                                navController.navigate(albumRoute(albumModel.name, albumModel.artists))
+                                navController.navigate(albumRoute(albumModel.name, albumModel.artists, albumModel.spotifyId))
                             }
                     ) {
                         GlideImage(modifier = Modifier
@@ -1524,7 +1524,7 @@ fun HomeAlbums(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        navController.navigate(albumRoute(reversedAlbum[album].name, reversedAlbum[album].artists))
+                        navController.navigate(albumRoute(reversedAlbum[album].name, reversedAlbum[album].artists, reversedAlbum[album].spotifyId))
                     }
             ){
                 Column(
@@ -1680,7 +1680,7 @@ fun ImageCard(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                       navController.navigate(albumRoute(albums[album].name, albums[album].artists))
+                       navController.navigate(albumRoute(albums[album].name, albums[album].artists, albums[album].spotifyId))
                     }
             ) {
                 Box(

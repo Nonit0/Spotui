@@ -56,10 +56,15 @@ fun artistRoute(name: String, id: String = ""): String {
 
 /**
  * Builds an album route, optionally carrying the artist so same-named albums by
- * different artists resolve to the right one. The artist value is URL-encoded.
+ * different artists resolve to the right one, and the Spotify [id] when known, which
+ * opens exactly that album. Values are URL-encoded (names may have "/", "?" or "%").
  */
-fun albumRoute(name: String, artist: String = ""): String {
-    val base = "${Routes.Album.route}/$name"
-    return if (artist.isBlank()) base
-    else "$base?artist=${android.net.Uri.encode(artist)}"
+fun albumRoute(name: String, artist: String = "", id: String = ""): String {
+    val base = "${Routes.Album.route}/${android.net.Uri.encode(name)}"
+    // Offline copies carry ids that are not Spotify's.
+    val albumId = id.takeIf { it.matches(Regex("[A-Za-z0-9]{22}")) }.orEmpty()
+    val query = listOf("artist" to artist, "id" to albumId)
+        .filter { it.second.isNotBlank() }
+        .joinToString("&") { "${it.first}=${android.net.Uri.encode(it.second)}" }
+    return if (query.isEmpty()) base else "$base?$query"
 }

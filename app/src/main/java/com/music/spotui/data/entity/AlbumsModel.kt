@@ -7,7 +7,9 @@ data class AlbumsModel(
     val name : String,
     val time : String,
     // Release kind from Spotify: "album", "single", "compilation"... Empty when unknown.
-    val type : String = ""
+    val type : String = "",
+    // Real Spotify album id, to open exactly this album. Empty when unknown.
+    val spotifyId : String = "",
 ){
     constructor() : this( -1,"" ,"" ,"", "")
 }

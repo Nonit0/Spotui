@@ -126,7 +126,7 @@ object DeepLinkHandler {
                     }
 
                     withContext(Dispatchers.Main) {
-                        navController.navigate(albumRoute(albumName, artistName)) {
+                        navController.navigate(albumRoute(albumName, artistName, link.id)) {
                             launchSingleTop = true
                         }
                     }

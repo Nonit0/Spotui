@@ -56,13 +56,13 @@ class AlbumViewModel @Inject constructor(private val repository: AppRepository, 
 
     private var albumKey: String? = null
 
-    /** Loads the tracks for a specific album (resolved via Spotify search). */
-    fun loadAlbumSongs(name: String, artist: String = "") {
-        val key = "$name|$artist"
+    /** Loads the tracks for a specific album (by name via Spotify search when [albumId] is unknown). */
+    fun loadAlbumSongs(name: String, artist: String = "", albumId: String = "") {
+        val key = "$name|$artist|$albumId"
         if (albumKey == key) return
         albumKey = key
         viewModelScope.launch(Dispatchers.IO) {
-            repository.provideAlbumSongs(name, artist).collect { songs ->
+            repository.provideAlbumSongs(name, artist, albumId).collect { songs ->
                 _songs.value = songs as Response<List<SongsModel>>
             }
         }

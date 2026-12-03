@@ -287,7 +287,9 @@ fun SumUpSearchScreen(
                                     "album" -> navController.navigate(
                                         albumRoute(
                                             item.name,
-                                            item.singer
+                                            item.singer,
+                                            // Items saved before IT-77 have the name as key.
+                                            item.key.takeIf { it != item.name }.orEmpty(),
                                         )
                                     )
 
@@ -356,13 +358,13 @@ fun SumUpSearchScreen(
                             recordRecent(
                                 com.music.spotui.data.preferences.RecentItem(
                                     type = "album",
-                                    key = row.album.name,
+                                    key = row.album.spotifyId.ifBlank { row.album.name },
                                     name = row.album.name,
                                     singer = row.album.artists,
                                     image = row.album.coverUri,
                                 )
                             )
-                            navController.navigate(albumRoute(row.album.name, row.album.artists))
+                            navController.navigate(albumRoute(row.album.name, row.album.artists, row.album.spotifyId))
                         }
                     }
                 }

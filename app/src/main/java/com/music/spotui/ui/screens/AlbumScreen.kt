@@ -102,7 +102,7 @@ import kotlinx.coroutines.delay
 
 
 @Composable
-fun AlbumScreen(navController: NavController, albumName: String, artist: String = "") {
+fun AlbumScreen(navController: NavController, albumName: String, artist: String = "", albumId: String = "") {
 
 
     val albumViewModel : AlbumViewModel = hiltViewModel()
@@ -110,8 +110,8 @@ fun AlbumScreen(navController: NavController, albumName: String, artist: String 
     val albums by albumViewModel.albums.collectAsState()
 
     // Load this album's actual tracks from Spotify (by name, disambiguated by artist).
-    LaunchedEffect(albumName, artist) {
-        albumViewModel.loadAlbumSongs(albumName, artist)
+    LaunchedEffect(albumName, artist, albumId) {
+        albumViewModel.loadAlbumSongs(albumName, artist, albumId)
     }
 
     val context = LocalContext.current
@@ -141,7 +141,7 @@ fun AlbumScreen(navController: NavController, albumName: String, artist: String 
                     LikedSongsScreen(albumsResponse, songsResponse, navController, context)
                 }
                 else{
-                    SumUpAlbumScreen(navController = navController,albumViewModel, albumsResponse, songsResponse, albumName, context, artist)
+                    SumUpAlbumScreen(navController = navController,albumViewModel, albumsResponse, songsResponse, albumName, context, artist, albumId)
                 }
             }
         }
@@ -158,7 +158,8 @@ fun SumUpAlbumScreen(
     songs: List<SongsModel>,
     albumName: String,
     context: Context,
-    artist: String = ""
+    artist: String = "",
+    albumId: String = "",
 ) {
     val playerViewModel: PlayerViewModel = hiltViewModel()
     // `songs` is already this album's track list (loaded by AlbumViewModel).
@@ -175,7 +176,10 @@ fun SumUpAlbumScreen(
     val albumByName : Map<String, List<AlbumsModel>> = albums.groupBy { it.name }
     // The album may not be in the cached new-releases list (e.g. opened from
     // search) — fall back to a model built from the album's first track.
+    // With a known id, a namesake's cover and artists must not be shown.
     val album : List<AlbumsModel> = albumByName[albumName]
+        ?.filter { albumId.isBlank() || it.spotifyId == albumId }
+        ?.ifEmpty { null }
         ?: listOf(
             AlbumsModel(
                 id = albumName.hashCode() and 0x7fffffff,
@@ -183,6 +187,7 @@ fun SumUpAlbumScreen(
                 coverUri = albumSongs.firstOrNull()?.coverUri ?: "",
                 name = albumName,
                 time = "",
+                spotifyId = albumId,
             )
         )
 

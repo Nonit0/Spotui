@@ -346,7 +346,7 @@ private fun ArtistOverviewContent(
             item { SectionHeader("Popular releases") }
             itemsIndexed(overview.popularReleases.take(4)) { _, album ->
                 ReleaseRow(album) {
-                    navController.navigate(albumRoute(album.name, album.artists.ifBlank { displayName }))
+                    navController.navigate(albumRoute(album.name, album.artists.ifBlank { displayName }, album.spotifyId))
                 }
             }
             if (overview.popularReleases.size > 4) {
@@ -475,7 +475,7 @@ private fun ArtistOverviewContent(
                 ) {
                     items(overview.appearsOn.size) { i ->
                         ReleaseCard(overview.appearsOn[i]) {
-                            navController.navigate(albumRoute(overview.appearsOn[i].name, overview.appearsOn[i].artists))
+                            navController.navigate(albumRoute(overview.appearsOn[i].name, overview.appearsOn[i].artists, overview.appearsOn[i].spotifyId))
                         }
                     }
                 }
@@ -718,7 +718,7 @@ fun ArtistReleasesScreen(navController: NavController, artistName: String) {
         var filter by remember { mutableStateOf("") } // "" | "albums" | "singles" | "featured"
 
         fun openAlbum(album: AlbumsModel) {
-            navController.navigate(albumRoute(album.name, album.artists.ifBlank { artistName }))
+            navController.navigate(albumRoute(album.name, album.artists.ifBlank { artistName }, album.spotifyId))
         }
 
         LazyColumn(

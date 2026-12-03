@@ -175,15 +175,23 @@ fun MyNavHost(
         }
 
         composable(
-            "${Routes.Album.route}/{uString}?artist={artist}",
-            arguments = listOf(navArgument("artist") { defaultValue = "" }),
+            "${Routes.Album.route}/{uString}?artist={artist}&id={id}",
+            arguments = listOf(
+                navArgument("artist") { defaultValue = "" },
+                navArgument("id") { defaultValue = "" },
+            ),
         ) { navBackStackEntry ->
             /* Extracting the id from the route */
             val uId = navBackStackEntry.arguments?.getString("uString")
             val artist = navBackStackEntry.arguments?.getString("artist").orEmpty()
             /* We check if it's not null */
             uId?.let { id->
-                AlbumScreen(navController = navHostController, albumName = id, artist = artist)
+                AlbumScreen(
+                    navController = navHostController,
+                    albumName = id,
+                    artist = artist,
+                    albumId = navBackStackEntry.arguments?.getString("id").orEmpty(),
+                )
             }
         }
 

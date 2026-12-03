@@ -127,5 +127,5 @@ class HomeViewModel @Inject constructor(private val repository: AppRepository)  
         _followedArtists.value = repository.provideFollowedArtists()
     }
 
-    suspend fun getAlbumSongs(albumName: String, artist: String = "") = repository.provideAlbumSongs(albumName, artist)
+    suspend fun getAlbumSongs(albumName: String, artist: String = "", albumId: String = "") = repository.provideAlbumSongs(albumName, artist, albumId)
 }

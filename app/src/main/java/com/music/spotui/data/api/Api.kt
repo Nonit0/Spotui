@@ -126,6 +126,7 @@ class Api @Inject constructor(
         name = name,
         time = releaseDate ?: "",
         type = albumType.orEmpty(),
+        spotifyId = id,
     )
 
     private fun SpotifyArtist.toArtistModel(): ArtistsModel = ArtistsModel(
@@ -238,6 +239,7 @@ class Api @Inject constructor(
             imageUrl = imageUrl ?: "",
             subtitle = artists.joinToString(", ") { it.name }.ifBlank { "Album" },
             artists = artists.joinToString(", ") { it.name },
+            id = id,
         )
         is SpotifyHomeFeedItem.Artist -> HomeItem.Artist(
             name = name,
@@ -579,11 +581,10 @@ class Api @Inject constructor(
     }
 
     /**
-     * Loads the actual track list for an album. The UI navigates by album *name*
-     * (the real Spotify id is lost during mapping), so we resolve the album via
-     * search, then fetch its tracks. Uses GraphQL endpoints (not rate-limited).
+     * Loads the actual track list for an album: by its Spotify id when known, or else
+     * resolving its name via search. Uses GraphQL endpoints (not rate-limited).
      */
-    suspend fun getAlbumSongs(albumName: String, artist: String = ""): Flow<Response<List<SongsModel>>> = flow {
+    suspend fun getAlbumSongs(albumName: String, artist: String = "", albumId: String = ""): Flow<Response<List<SongsModel>>> = flow {
         emit(Response.Loading())
         if (albumName.isBlank()) {
             emit(Response.Success(emptyList())); return@flow
@@ -598,6 +599,14 @@ class Api @Inject constructor(
             } else {
                 emit(Response.Error("Spotify not authenticated — set sp_dc cookie"))
             }
+            return@flow
+        }
+        // Opened by id: never guess another album by its name.
+        if (albumId.isNotBlank()) {
+            Spotify.album(albumId).fold(
+                onSuccess = { full -> emit(Response.Success(full.tracks?.items.orEmpty().map { it.toSongModel() })) },
+                onFailure = { Log.e("Api", "getAlbumSongs failed", it); emit(Response.Error(it.message ?: "error")) },
+            )
             return@flow
         }
         // If albumName is a Spotify album ID (22-char base62), try fetching directly first.
@@ -618,11 +627,11 @@ class Api @Inject constructor(
             types = listOf("album"),
             limit = 10,
         ).getOrNull()?.albums?.items.orEmpty()
-        val albumId = pickAlbum(candidates, albumName, artist)?.id
-        if (albumId.isNullOrBlank()) {
+        val foundId = pickAlbum(candidates, albumName, artist)?.id
+        if (foundId.isNullOrBlank()) {
             emit(Response.Success(emptyList())); return@flow
         }
-        Spotify.album(albumId).fold(
+        Spotify.album(foundId).fold(
             onSuccess = { full -> emit(Response.Success(full.tracks?.items.orEmpty().map { it.toSongModel() })) },
             onFailure = { Log.e("Api", "getAlbumSongs failed", it); emit(Response.Error(it.message ?: "error")) },
         )
