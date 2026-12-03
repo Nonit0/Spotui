@@ -117,7 +117,7 @@ Reglas extra de esta fase:
 | [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ✅ probada |
 | [IT-74](IT-74-version-1-6-3.md) | Versión 1.6.3 y release | `versionName` 1.6.3 / `versionCode` 202612020; release con IT-65 a IT-73 | Release | IT-73 | ✅ publicada |
 | [IT-75](IT-75-etiqueta-descargada.md) | Etiqueta en las descargadas | Icono en las canciones descargadas de las listas, también con conexión | Código | IT-74 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ⏳ compila y pasa tests, pendiente de prueba manual; Worker sin desplegar |
+| [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ⏳ compila y pasa tests, pendiente de prueba manual; Worker desplegado |
 | [IT-77](IT-77-abrir-album-por-id.md) | Abrir el álbum exacto | Abrir álbumes y singles por su id de Spotify, no por el nombre | Código | IT-76 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-78](IT-78-play-artista-completo.md) | Play del artista completo | *Play* y *aleatorio* del artista ponen todas sus canciones | Código | IT-77 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-79](IT-79-remates-1-6-4.md) | Remates antes de la 1.6.4 | S40 a S43: álbum exacto desde la canción, álbumes enteros, descargas sin conexión | Código | IT-78 | ⏳ compila, pendiente de prueba manual |
