@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-71 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada en parte |
 
 ## 1. Qué hacer
 Que no se acepten ni se guarden para siempre letras de otra canción (S36).
@@ -33,3 +33,4 @@ Que no se acepten ni se guarden para siempre letras de otra canción (S36).
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (el usuario lo deja para más tarde) | `1f0113f` |
+| 2026-12-03 | ✅ Probada en parte | El usuario, en el móvil: remix y traducción; falta una que antes salía mal | |

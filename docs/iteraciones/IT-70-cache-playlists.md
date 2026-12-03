@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-69 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada en parte |
 
 ## 1. Qué hacer
 Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista.
@@ -30,3 +30,4 @@ Repaso completo cada 6 h al abrirla, sin prisa (400 ms entre páginas), o al des
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (el usuario los pasará luego) | `b6ded05` |
+| 2026-12-03 | ✅ Probada en parte | El usuario, en el móvil: al instante y añadir; falta el cambio desde Spotify y dos cuentas | |

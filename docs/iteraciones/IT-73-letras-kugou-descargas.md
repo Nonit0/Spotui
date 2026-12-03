@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-72 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Ampliar el margen de duración, añadir KuGou y completar las letras de las canciones descargadas.
@@ -31,3 +31,4 @@ Ampliar el margen de duración, añadir KuGou y completar las letras de las canc
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Flujo de KuGou comprobado por HTTP (3 de 4 canciones); sin compilar ni pasar tests: el usuario lo hará al cambiar de PC | `e8f93d9` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: letras de descargas sin conexión | |

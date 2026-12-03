@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-66 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Corregir qué se pide al buscador y cómo se elige el resultado.
@@ -36,3 +36,4 @@ Suena la canción pedida; si nada se le parece, se prueba con vídeos y, si tamp
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (Gradle necesita permiso) | `886f5f0` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: "parece que todo ok" | |

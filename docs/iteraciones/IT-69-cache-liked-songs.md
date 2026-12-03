@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-68 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada en parte |
 
 ## 1. Qué hacer
 Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página.
@@ -30,3 +30,4 @@ Al entrar sale al instante. Añadidas: se colocan delante. Quitadas/reordenadas:
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (el usuario los pasará luego) | `8d04f7b` |
+| 2026-12-03 | ✅ Probada en parte | El usuario, en el móvil: al instante y likes; falta el cambio desde Spotify y dos cuentas | |

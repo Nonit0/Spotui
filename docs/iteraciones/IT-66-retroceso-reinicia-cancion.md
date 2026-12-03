@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-65 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior.
@@ -34,3 +34,4 @@ Vale para el botón del reproductor, la notificación, los auriculares y Android
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (Gradle necesita permiso) | `8f1dddd` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: botón, notificación y portada | |

@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-67 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Cuando LRCLIB no trae letra (instrumentales), mostrar el mensaje genérico en vez de "null" (S37).
@@ -34,3 +34,4 @@ Se ve *No lyrics found for this track*. Las entradas "null" ya guardadas en el m
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (el usuario los pasará luego) | `70e0618` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: instrumental sin "null" | |

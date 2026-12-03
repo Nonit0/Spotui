@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-64 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Pedir 200 canciones por página (antes 100; Liked Songs, 50).
@@ -34,3 +34,4 @@ Una playlist larga hace la mitad de peticiones. Si Spotify rechaza el tamaño, s
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (Gradle necesita permiso) | `6e794e4` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: playlist de más de 200 completa | |

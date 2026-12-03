@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-70 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet.
@@ -30,3 +30,4 @@ Sin red, lo no descargado se ve al 40 % y al tocarlo avisa; la cola, el play y e
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-02 | ⏳ Escrita | Sin compilar ni pasar tests (el usuario los pasará luego) | `62faa9f` |
+| 2026-12-03 | ✅ Probada | El usuario, en el móvil: apagadas, cola y vuelta de conexión | |

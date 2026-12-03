@@ -106,16 +106,18 @@ Reglas extra de esta fase:
 | [IT-62](IT-62-version-1-6-1.md) | Versión 1.6.1 y release | `versionName` 1.6.1 / `versionCode` 202611260; tag `v1.6.1` → borrador de release por Actions | Release | IT-60, IT-61 | ✅ publicada |
 | [IT-63](IT-63-actualizacion-automatica.md) | Actualizar desde la app | Descarga la APK sola en Wi-Fi con progreso e instala con `PackageInstaller`; la 1.ª vez confirma el usuario, luego (Android 12+) sin diálogo | Código | IT-62 | ✅ probada |
 | [IT-64](IT-64-version-1-6-2.md) | Versión 1.6.2 y release | `versionName` 1.6.2 / `versionCode` 202611261; release con IT-63 | Release | IT-63 | ✅ publicada |
-| [IT-65](IT-65-playlists-de-200-en-200.md) | Cargar playlists de 200 en 200 | Pedir 200 canciones por página (antes 100; Liked Songs, 50). | Código | IT-64 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-66](IT-66-retroceso-reinicia-cancion.md) | El botón de retroceso reinicia la canción | Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior. | Código | IT-65 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-67](IT-67-busqueda-youtube-mas-estricta.md) | Que la canción de YouTube sea la correcta | Corregir qué se pide al buscador y cómo se elige el resultado. | Código | IT-66 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-68](IT-68-letra-null.md) | No mostrar "null" como letra | S37: mensaje genérico si LRCLIB no trae letra | Código | IT-67 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-65](IT-65-playlists-de-200-en-200.md) | Cargar playlists de 200 en 200 | Pedir 200 canciones por página (antes 100; Liked Songs, 50). | Código | IT-64 | ✅ probada |
+| [IT-66](IT-66-retroceso-reinicia-cancion.md) | El botón de retroceso reinicia la canción | Si han pasado más de 3 s, *anterior* vuelve a 0:00; si no, pasa a la canción anterior. | Código | IT-65 | ✅ probada |
+| [IT-67](IT-67-busqueda-youtube-mas-estricta.md) | Que la canción de YouTube sea la correcta | Corregir qué se pide al buscador y cómo se elige el resultado. | Código | IT-66 | ✅ probada |
+| [IT-68](IT-68-letra-null.md) | No mostrar "null" como letra | S37: mensaje genérico si LRCLIB no trae letra | Código | IT-67 | ✅ probada |
+| [IT-69](IT-69-cache-liked-songs.md) | Caché en disco de Liked Songs | Guardar Liked Songs en el móvil, mostrarlas al instante y comprobar cambios con la primera página. | Código | IT-68 | ✅ probada en parte |
+| [IT-70](IT-70-cache-playlists.md) | Caché en disco de playlists | Lo mismo para las últimas 30 playlists de Spotify abiertas, comprobando el final de la lista. | Código | IT-69 | ✅ probada en parte |
+| [IT-71](IT-71-atenuar-sin-conexion.md) | Atenuar canciones sin conexión | En Liked Songs y playlists, apagar el tono de lo que no puede sonar sin internet. | Código | IT-70 | ✅ probada |
+| [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ✅ probada en parte |
+| [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ✅ probada |
 | [IT-74](IT-74-version-1-6-3.md) | Versión 1.6.3 y release | `versionName` 1.6.3 / `versionCode` 202612020; release con IT-65 a IT-73 | Release | IT-73 | ✅ publicada |
+| [IT-75](IT-75-etiqueta-descargada.md) | Etiqueta en las descargadas | Icono en las canciones descargadas de las listas, también con conexión | Código | IT-74 | ⏳ sin compilar |
+| [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ⏳ sin compilar; Worker sin desplegar |
 
 #### Correspondencia fase 1 → fase 2
 
@@ -172,7 +174,7 @@ Se convierten en iteración solo si el usuario lo pide. Los IDs no se renumeran:
 | S35 | El cooldown de IT-59 no frena las peticiones REST que salen a la vez antes de recibir el primer 429 (al arrancar, 4 × `me/top/*` en 140 ms). Mejor atacarlo con S30 (Inicio carga dos veces) o pidiendo `me/top/*` una sola vez (hallazgo de IT-59) | Pendiente |
 | S36 | Letras equivocadas: LRCLIB se consulta sin duración al precargar (`LyricsApi.prefetch`), acepta la letra de otro artista en la búsqueda solo por título, la clave quita lo que va tras " - " (remix y original comparten letra) y el resultado se guarda para siempre (hallazgo de IT-67) | ✅ Hecha en IT-72, pendiente de prueba |
 | S37 | Con letra `null` en LRCLIB (instrumentales), `optString` devuelve el texto "null" y se muestra como letra (`LyricsApi.parse`) (hallazgo de IT-67) | ✅ Resuelta en IT-68 |
-| S38 | Botón para reportar canción o letra incorrecta, con enlace correcto (YouTube, Deezer…) que llegue al desarrollador (petición del usuario, 2026-12-02): opción preferida Worker en `nonit0.dev` (sin cuenta) | Aplazada por el usuario |
+| S38 | Botón para reportar canción o letra incorrecta, con enlace correcto (YouTube, Deezer…) que llegue al desarrollador (petición del usuario, 2026-12-02): opción preferida Worker en `nonit0.dev` (sin cuenta) | En IT-76 |
 | S39 | Caché en disco de Liked Songs y playlists: mostrar al instante y comprobar cambios con la primera página (petición del usuario, 2026-12-02) | Hecha en IT-69/IT-70/IT-71, pendiente de prueba |
 
 S3 y S5 siguen vigentes en la base H4zh4n (`SpotifyWebPlayer` sigue ahí y desactivado); S4 se resolvió en IT-54.
