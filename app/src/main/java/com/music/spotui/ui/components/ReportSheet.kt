@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -54,7 +55,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Report a wrong song or wrong lyrics, optionally with the right one. A YouTube link
- * or the user's own lyrics are used on this phone at once, sent or not.
+ * or the user's own lyrics can also be used on this phone: when sending, it asks.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,13 +78,17 @@ fun ReportSheet(
     val newLyrics = !isSong && lyrics.isNotBlank() && lyrics.trim() != ownLyrics?.trim()
     val badLink = isSong && link.isNotBlank() && videoId == null && !link.trim().matches(Regex("""https://\S+"""))
 
-    fun submit() {
+    var askToApply by remember { mutableStateOf(false) }
+
+    fun submit(apply: Boolean) {
+        // Before applying the correction, which forgets them.
         val wrongVideo = if (isSong) ReportApi.wrongVideo(context, song) else ""
-        if (videoId != null) {
+        val source = if (isSong) SongPlayer.sourceOf(song.url) else ""
+        if (apply && videoId != null) {
             setYouTubeAlternativeStream(context, alternativeStreamKey(song), videoId)
             SongPlayer.invalidateSongCache(song, context, reloadIfPlaying = true, clearAltStream = false)
         }
-        if (newLyrics) LyricsApi.setCustomLyrics(song, lyrics)
+        if (apply && newLyrics) LyricsApi.setCustomLyrics(song, lyrics)
         if (send) {
             val app = context.applicationContext
             // Detached scope: the report must survive the sheet closing.
@@ -91,6 +96,7 @@ fun ReportSheet(
                 val result = ReportApi.send(
                     app, kind, song,
                     wrongVideo = wrongVideo,
+                    source = source,
                     link = when {
                         !isSong -> ""
                         videoId != null -> "https://www.youtube.com/watch?v=$videoId"
@@ -108,6 +114,32 @@ fun ReportSheet(
             }
         }
         onDismiss()
+    }
+
+    if (askToApply) {
+        AlertDialog(
+            onDismissRequest = { askToApply = false },
+            containerColor = Color(0xFF282828),
+            titleContentColor = Color.White,
+            textContentColor = Color(0xFFB3B3B3),
+            title = { Text("Use it on this phone too?") },
+            text = {
+                Text(
+                    if (isSong) "The song will play from your YouTube link from now on."
+                    else "Your lyrics will be shown for this song from now on."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { askToApply = false; submit(apply = true) }) {
+                    Text("Use and send", color = accent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askToApply = false; submit(apply = false) }) {
+                    Text("Only send", color = Color.White)
+                }
+            },
+        )
     }
 
     ModalBottomSheet(
@@ -146,8 +178,8 @@ fun ReportSheet(
                 Text(
                     text = when {
                         badLink -> "Paste a full link, starting with https://"
-                        videoId != null -> "This video will be used for the song from now on"
-                        else -> "With a YouTube link, the song also changes on this phone"
+                        videoId != null -> "Valid YouTube link: you can use it on this phone too"
+                        else -> "A YouTube link can also be used on this phone"
                     },
                     color = if (badLink) Color(0xFFE57373) else Color.Gray,
                     fontSize = 12.sp,
@@ -159,7 +191,7 @@ fun ReportSheet(
                     label = "Your lyrics (plain text or LRC), optional",
                     modifier = Modifier.heightIn(min = 120.dp, max = 260.dp),
                 )
-                Text("Your lyrics are also used on this phone", color = Color.Gray, fontSize = 12.sp)
+                Text("Your lyrics can also be used on this phone", color = Color.Gray, fontSize = 12.sp)
                 if (ownLyrics != null) {
                     TextButton(onClick = {
                         LyricsApi.removeCustomLyrics(song)
@@ -185,7 +217,10 @@ fun ReportSheet(
                 Text("Send it to the Spotui developer (anonymous)", color = Color.White, fontSize = 13.sp)
             }
             Button(
-                onClick = ::submit,
+                onClick = {
+                    if (send && (videoId != null || newLyrics)) askToApply = true
+                    else submit(apply = true)
+                },
                 enabled = !badLink && (send || videoId != null || newLyrics),
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black),
                 modifier = Modifier.fillMaxWidth(),

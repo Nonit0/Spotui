@@ -376,6 +376,15 @@ object SongPlayer {
         YouTubeUrlParser.extractVideoId(text)
             ?: text.trim().takeIf { it.matches(Regex("""[A-Za-z0-9_-]{11}""")) }
 
+    /** The YouTube video chosen this session for [song], even if it was a doubtful one. */
+    fun matchedVideoId(song: String): String? =
+        listOf(YouTube.SearchFilter.FILTER_SONG, YouTube.SearchFilter.FILTER_VIDEO)
+            .firstNotNullOfOrNull { videoCandidatesCache["$song|${it.value}"]?.firstOrNull() }
+
+    /** Where the audio of [song] comes from ("YouTube", "Downloaded"…), or "" if unknown. */
+    fun sourceOf(song: String): String =
+        if (boundState?.songUrl?.value == song) currentSource else sourceCache[song].orEmpty()
+
     fun clearMediaCacheForTrack(context: Context, song: String) {
         runCatching {
             val cache = mediaCache(context)

@@ -11,5 +11,6 @@ CREATE TABLE IF NOT EXISTS reports (
   lyrics TEXT,
   note TEXT,
   app TEXT,
+  source TEXT,
   done INTEGER NOT NULL DEFAULT 0
 );

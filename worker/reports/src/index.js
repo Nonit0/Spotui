@@ -41,12 +41,12 @@ export default {
     if (results[0].n >= MAX_ROWS) return reply(503, { error: "full" });
 
     await env.DB.prepare(
-      `INSERT INTO reports (kind, title, artist, spotify_id, duration_ms, wrong_video, link, lyrics, note, app)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO reports (kind, title, artist, spotify_id, duration_ms, wrong_video, link, lyrics, note, app, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       kind, title, artist, spotifyId,
       Number.isInteger(r.durationMs) ? r.durationMs : 0,
-      wrongVideo, link, text(r.lyrics, 20000), text(r.note, 500), text(r.app, 20),
+      wrongVideo, link, text(r.lyrics, 20000), text(r.note, 500), text(r.app, 20), text(r.source, 40),
     ).run();
     return reply(201, { ok: true });
   },

@@ -10,7 +10,7 @@ wrangler d1 execute spotui-reports --remote --file schema.sql
 nonit0 deploy .
 
 # Ver los pendientes y marcar uno como hecho
-wrangler d1 execute spotui-reports --remote --command "SELECT id, created_at, kind, title, artist, wrong_video, link, note FROM reports WHERE done = 0"
+wrangler d1 execute spotui-reports --remote --command "SELECT id, created_at, kind, title, artist, wrong_video, source, link, note FROM reports WHERE done = 0"
 wrangler d1 execute spotui-reports --remote --command "SELECT lyrics FROM reports WHERE id = 1"
 wrangler d1 execute spotui-reports --remote --command "UPDATE reports SET done = 1 WHERE id = 1"
 ```

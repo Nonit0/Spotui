@@ -8,6 +8,7 @@ import com.music.spotui.data.preferences.alternativeStreamKey
 import com.music.spotui.data.preferences.getAlternativeStream
 import com.music.spotui.data.preferences.getCachedVideoIds
 import com.metrolist.innertube.YouTube
+import com.music.spotui.di.SongPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -59,6 +60,7 @@ object ReportApi {
         kind: Kind,
         song: SongsModel,
         wrongVideo: String,
+        source: String,
         link: String,
         lyrics: String,
         note: String,
@@ -70,6 +72,7 @@ object ReportApi {
             put("spotifyId", song.spotifyTrackId.takeIf { it.matches(SPOTIFY_ID) }.orEmpty())
             put("durationMs", song.durationMs)
             put("wrongVideo", wrongVideo)
+            put("source", source)
             put("link", link.trim().take(MAX_LINK))
             put("lyrics", lyrics.trim().take(MAX_LYRICS))
             put("note", note.trim().take(MAX_NOTE))
@@ -118,7 +121,7 @@ object ReportApi {
     }
 
     private fun matchedVideo(context: Context, song: SongsModel): String =
-        listOf(YouTube.SearchFilter.FILTER_SONG, YouTube.SearchFilter.FILTER_VIDEO)
+        SongPlayer.matchedVideoId(song.url) ?: listOf(YouTube.SearchFilter.FILTER_SONG, YouTube.SearchFilter.FILTER_VIDEO)
             .firstNotNullOfOrNull { getCachedVideoIds(context, "${song.url}|${it.value}")?.firstOrNull() }
             .orEmpty()
 
