@@ -124,6 +124,7 @@ Reglas extra de esta fase:
 | [IT-80](IT-80-version-1-6-4.md) | Versión 1.6.4 y release | `versionName` 1.6.4 / `versionCode` 202612030; release con IT-75 a IT-79 | Release | IT-79 | ✅ publicada |
 | [IT-81](IT-81-limpiar-busqueda-youtube.md) | Limpiar la búsqueda en YouTube | Quitar adornos y símbolos que YouTube toma como operadores | Código | IT-80 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-82](IT-82-preguntar-antes-de-aplicar.md) | Preguntar antes de aplicar lo reportado | Modal al enviar; vídeo dudoso y fuente en el reporte | Código + Worker | IT-81 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-83](IT-83-version-1-6-5.md) | Versión 1.6.5 y release | `versionName` 1.6.5 / `versionCode` 202612031; release con IT-81 e IT-82 | Release | IT-82 | ⏳ publicándose |
 
 #### Correspondencia fase 1 → fase 2
 
