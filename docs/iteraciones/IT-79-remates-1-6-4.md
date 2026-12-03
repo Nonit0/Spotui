@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-78 |
-| Estado | ⏳ Compila; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Cerrar lo que IT-76 a IT-78 dejaban a medias (S40 a S43).
@@ -33,3 +33,4 @@ Cerrar lo que IT-76 a IT-78 dejaban a medias (S40 a S43).
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
 | 2026-12-03 | ⏳ Compila | `:app:compileDebugKotlin` en verde | `e1f0c70` |
+| 2026-12-03 | ✅ Probada | El usuario, con la 1.6.4: "parece que funciona todo" | |

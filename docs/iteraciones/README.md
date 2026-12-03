@@ -116,12 +116,14 @@ Reglas extra de esta fase:
 | [IT-72](IT-72-letras-equivocadas.md) | Letras equivocadas | S36: letra por id, LRCLIB estricto y con caducidad, *Invalidate cache* la borra | Código | IT-71 | ✅ probada en parte |
 | [IT-73](IT-73-letras-kugou-descargas.md) | Más letras: margen, KuGou y descargas | Margen 20 s, KuGou como tercera fuente y letras de las descargas completadas | Código | IT-72 | ✅ probada |
 | [IT-74](IT-74-version-1-6-3.md) | Versión 1.6.3 y release | `versionName` 1.6.3 / `versionCode` 202612020; release con IT-65 a IT-73 | Release | IT-73 | ✅ publicada |
-| [IT-75](IT-75-etiqueta-descargada.md) | Etiqueta en las descargadas | Icono en las canciones descargadas de las listas, también con conexión | Código | IT-74 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ⏳ compila y pasa tests, pendiente de prueba manual; Worker desplegado |
-| [IT-77](IT-77-abrir-album-por-id.md) | Abrir el álbum exacto | Abrir álbumes y singles por su id de Spotify, no por el nombre | Código | IT-76 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-78](IT-78-play-artista-completo.md) | Play del artista completo | *Play* y *aleatorio* del artista ponen todas sus canciones | Código | IT-77 | ⏳ compila y pasa tests, pendiente de prueba manual |
-| [IT-79](IT-79-remates-1-6-4.md) | Remates antes de la 1.6.4 | S40 a S43: álbum exacto desde la canción, álbumes enteros, descargas sin conexión | Código | IT-78 | ⏳ compila, pendiente de prueba manual |
+| [IT-75](IT-75-etiqueta-descargada.md) | Etiqueta en las descargadas | Icono en las canciones descargadas de las listas, también con conexión | Código | IT-74 | ✅ probada (el usuario: "parece que funciona todo") |
+| [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ✅ probada (el usuario: "parece que funciona todo") |
+| [IT-77](IT-77-abrir-album-por-id.md) | Abrir el álbum exacto | Abrir álbumes y singles por su id de Spotify, no por el nombre | Código | IT-76 | ✅ probada (el usuario: "parece que funciona todo") |
+| [IT-78](IT-78-play-artista-completo.md) | Play del artista completo | *Play* y *aleatorio* del artista ponen todas sus canciones | Código | IT-77 | ✅ probada (el usuario: "parece que funciona todo") |
+| [IT-79](IT-79-remates-1-6-4.md) | Remates antes de la 1.6.4 | S40 a S43: álbum exacto desde la canción, álbumes enteros, descargas sin conexión | Código | IT-78 | ✅ probada (el usuario: "parece que funciona todo") |
 | [IT-80](IT-80-version-1-6-4.md) | Versión 1.6.4 y release | `versionName` 1.6.4 / `versionCode` 202612030; release con IT-75 a IT-79 | Release | IT-79 | ✅ publicada |
+| [IT-81](IT-81-limpiar-busqueda-youtube.md) | Limpiar la búsqueda en YouTube | Quitar adornos y símbolos que YouTube toma como operadores | Código | IT-80 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-82](IT-82-preguntar-antes-de-aplicar.md) | Preguntar antes de aplicar lo reportado | Modal al enviar; vídeo dudoso y fuente en el reporte | Código + Worker | IT-81 | ⏳ compila y pasa tests, pendiente de prueba manual |
 
 #### Correspondencia fase 1 → fase 2
 

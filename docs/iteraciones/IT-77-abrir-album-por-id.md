@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-76 |
-| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 Abrir cada álbum o single por su id de Spotify y no buscándolo por el nombre.
@@ -35,3 +35,4 @@ Causa: el id se perdía y se buscaba el nombre; si no había uno igual, `pickAlb
 |---|---|---|---|
 | 2026-12-03 | ⏳ Escrita | Sin compilar | `1e28303` |
 | 2026-12-03 | ⏳ Compila | `:app:compileDebugKotlin` y tests de `:app` y `:spotify` en verde |  |
+| 2026-12-03 | ✅ Probada | El usuario, con la 1.6.4: "parece que funciona todo" | |

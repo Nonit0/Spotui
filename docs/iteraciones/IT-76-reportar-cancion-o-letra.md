@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código + Worker |
 | Depende de | IT-75 |
-| Estado | ⏳ Compila y pasa tests; Worker desplegado; pendiente de prueba manual |
+| Estado | ✅ Probada |
 
 ## 1. Qué hacer
 S38: botón para reportar que la canción o la letra no es la correcta y, si se quiere, poner la buena.
@@ -36,3 +36,4 @@ S38: botón para reportar que la canción o la letra no es la correcta y, si se 
 | 2026-12-03 | ⏳ Escrita | Worker probado en local (201, 400, 413 y 429); app sin compilar | `bc31520` |
 | 2026-12-03 | ⏳ Compila | `:app:compileDebugKotlin` y tests de `:app` y `:spotify` en verde | `f50fdc4` (reintentos espaciados) |
 | 2026-12-03 | ✅ Worker desplegado | `spotui-reports.nonit0.dev`, con el visto bueno del usuario; reporte de prueba recibido y borrado | `f7a32c5` |
+| 2026-12-03 | ✅ Probada | El usuario, con la 1.6.4: "parece que funciona todo" | |
