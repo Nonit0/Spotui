@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +123,21 @@ fun ExplicitBadge(
 }
 
 @OptIn(ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
+/** Marks a downloaded song in the lists; shows nothing for the rest. */
+@Composable
+fun DownloadedBadge(songId: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val ids by remember { com.music.spotui.data.preferences.downloadedIds(context) }.collectAsState()
+    if (ids?.contains(songId.toString()) != true) return
+    Icon(
+        imageVector = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.ic_download),
+        contentDescription = "Downloaded",
+        tint = Color(AppPalette.toArgb()),
+        modifier = Modifier.size(14.dp),
+    )
+    Spacer(Modifier.width(4.dp))
+}
+
 @Composable
 fun MiniPlayer(navController: NavHostController) {
     val miniPlayerViewModel : PlayerViewModel = hiltViewModel()

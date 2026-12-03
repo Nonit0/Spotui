@@ -751,6 +751,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             )
                             Column(modifier = Modifier.padding(start = 12.dp).width(280.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                    com.music.spotui.ui.components.DownloadedBadge(song.id)
                                     if (song.explicit) {
                                         com.music.spotui.ui.components.ExplicitBadge()
                                         Spacer(Modifier.width(4.dp))

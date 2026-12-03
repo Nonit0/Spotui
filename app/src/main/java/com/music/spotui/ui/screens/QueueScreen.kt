@@ -326,6 +326,7 @@ private fun QueueRow(
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                com.music.spotui.ui.components.DownloadedBadge(song.id)
                 if (song.explicit) {
                     com.music.spotui.ui.components.ExplicitBadge()
                     Spacer(Modifier.width(4.dp))

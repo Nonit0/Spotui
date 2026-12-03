@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.music.spotui.data.entity.SongsModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 import java.io.File
 
@@ -73,10 +75,23 @@ private fun parse(json: String): Pair<SongsModel, String>? = runCatching {
     ) to o.optString("filePath")
 }.getOrNull()
 
+private val _downloadedIds = MutableStateFlow<Set<String>?>(null)
+
+/** Ids of the downloaded songs, kept up to date, for the "downloaded" badge of the lists. */
+fun downloadedIds(context: Context): StateFlow<Set<String>?> {
+    if (_downloadedIds.value == null) refreshDownloadedIds(context)
+    return _downloadedIds
+}
+
+private fun refreshDownloadedIds(context: Context) {
+    _downloadedIds.value = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).all.keys.toSet()
+}
+
 fun addDownload(context: Context, song: SongsModel, filePath: String) {
     context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
         .putString(song.id.toString(), song.toJson(filePath))
         .apply()
+    refreshDownloadedIds(context)
 }
 
 fun removeDownload(context: Context, songId: String) {
@@ -88,6 +103,7 @@ fun removeDownload(context: Context, songId: String) {
     runCatching { File(dir, "${songId}_cover.jpg").delete() }
     runCatching { File(dir, "${songId}.jpg").delete() }
     prefs.edit().remove(songId).apply()
+    refreshDownloadedIds(context)
 }
 
 fun isDownloaded(context: Context, songId: String): Boolean =
@@ -138,6 +154,7 @@ fun clearAllDownloads(context: Context): Int {
     val currentSort = getDownloadsSortOption(context)
     val currentDesc = isDownloadsSortDescending(context)
     prefs.edit().clear().apply()
+    refreshDownloadedIds(context)
     setDownloadsSortOption(context, currentSort, currentDesc)
     OfflineCollectionsPref.clearAll(context)
     return entries.size

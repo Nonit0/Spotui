@@ -701,6 +701,7 @@ fun SumUpAlbumScreen(
                                 ) {
                                     Column {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
+                                            com.music.spotui.ui.components.DownloadedBadge(targetSong.id)
                                             if (targetSong.explicit) {
                                                 com.music.spotui.ui.components.ExplicitBadge()
                                                 Spacer(Modifier.width(4.dp))
