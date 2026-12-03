@@ -61,6 +61,7 @@ class MyApplication : Application(){
         appScope.launch {
             kotlinx.coroutines.delay(20_000)
             runCatching { com.music.spotui.data.api.LyricsApi.fillDownloads(this@MyApplication) }
+            runCatching { com.music.spotui.data.api.ReportApi.flush(this@MyApplication) }
         }
         // Pre-warm the YouTube playback pipeline so the first tap doesn't pay for
         // cold-starting the player.js parser and BotGuard WebView (~2-4s combined).

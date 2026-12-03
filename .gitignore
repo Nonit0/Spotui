@@ -27,3 +27,7 @@ AGENT_RULES.md
 # Release signing (IT-47)
 keystore.properties
 *.jks
+
+# Worker
+.wrangler/
+node_modules/

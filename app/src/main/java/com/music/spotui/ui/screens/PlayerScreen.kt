@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
@@ -376,6 +377,7 @@ fun PlayerScreen(navController: NavController) {
     }
     var showMenu by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
+    var reportLyrics by remember { mutableStateOf(false) }
     var showSavedIn by remember { mutableStateOf(false) }
     var showArtistSheet by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
@@ -828,6 +830,7 @@ fun PlayerScreen(navController: NavController) {
                     album = playerViewModel.currentSongAlbum.value,
                     accentColor = dominentColor,
                     onExpand = { showLyrics = true },
+                    onReport = { reportLyrics = true },
                 )
             }
         }
@@ -838,8 +841,26 @@ fun PlayerScreen(navController: NavController) {
                 artist = songSinger,
                 album = playerViewModel.currentSongAlbum.value,
                 accentColor = dominentColor,
-                onClose = { showLyrics = false }
+                onClose = { showLyrics = false },
+                onReport = { reportLyrics = true },
             )
+        }
+
+        if (reportLyrics) {
+            val reported = playerViewModel.queue.value
+                .firstOrNull { it.id == playerViewModel.currentSongId.value }
+            if (reported == null) {
+                reportLyrics = false
+            } else {
+                // Fixed while the sheet is open, even if the next song starts.
+                val song = remember { reported }
+                com.music.spotui.ui.components.ReportSheet(
+                    song = song,
+                    context = context,
+                    initialKind = com.music.spotui.data.api.ReportApi.Kind.LYRICS,
+                    onDismiss = { reportLyrics = false },
+                )
+            }
         }
 
         if (showDevicesSheet) {
@@ -1835,6 +1856,8 @@ fun PlayerOptionsSheet(
     var showSleep by remember { mutableStateOf(false) }
     var showSavedIn by remember { mutableStateOf(false) }
     var showAlternativeStream by remember { mutableStateOf(false) }
+    // The song being reported: fixed while the sheet is open, even if the next one starts.
+    var reportSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
     var showYouTubeSearch by remember { mutableStateOf(false) }
     val altSearchViewModel: com.music.spotui.ui.viewmodel.AlternativeSearchViewModel =
         hiltViewModel()
@@ -1907,6 +1930,15 @@ fun PlayerOptionsSheet(
             context = context,
             onDismiss = { showSavedIn = false; onDismiss() },
             onLikedChanged = { isLiked.value = it },
+        )
+        return
+    }
+
+    reportSong?.let { song ->
+        com.music.spotui.ui.components.ReportSheet(
+            song = song,
+            context = context,
+            onDismiss = { reportSong = null; onDismiss() },
         )
         return
     }
@@ -2077,6 +2109,14 @@ fun PlayerOptionsSheet(
                     val song = currentSong ?: return@PlayerMenuRow
                     onDismiss()
                     SongPlayer.invalidateSongCache(song, context, reloadIfPlaying = true)
+                }
+                PlayerMenuRow(
+                    icon = Icons.Default.Flag,
+                    label = "Report a problem",
+                    enabled = currentSong != null,
+                    trailingArrow = true,
+                ) {
+                    reportSong = currentSong
                 }
                 PlayerMenuRow(
                     icon = if (isLiked.value) Icons.Default.Favorite else Icons.Default.FavoriteBorder,

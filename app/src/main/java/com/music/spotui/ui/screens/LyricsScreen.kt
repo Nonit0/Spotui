@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Translate
@@ -123,6 +124,7 @@ fun LyricsScreen(
     album: String,
     accentColor: Color,
     onClose: () -> Unit,
+    onReport: () -> Unit,
 ) {
     val vm: LyricsViewModel = hiltViewModel()
     val density = LocalDensity.current
@@ -286,11 +288,23 @@ fun LyricsScreen(
                     .fillMaxWidth()
                     .padding(16.dp, 8.dp)
             ) {
-                Column(modifier = Modifier.padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text("Lyrics", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Flag,
+                        contentDescription = "Report lyrics",
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { onReport() }
+                    )
+                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(16.dp))
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "Close",
@@ -434,6 +448,7 @@ fun InlineLyrics(
     album: String,
     accentColor: Color,
     onExpand: () -> Unit,
+    onReport: () -> Unit,
 ) {
     val vm: LyricsViewModel = hiltViewModel()
     LaunchedEffect(title, artist) {
@@ -479,6 +494,17 @@ fun InlineLyrics(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Lyrics preview", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Icon(
+                imageVector = Icons.Default.Flag,
+                contentDescription = "Report lyrics",
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .size(22.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { onReport() }
+            )
         }
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(12.dp))
 

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -105,6 +106,12 @@ fun SongOptionsSheet(
             onDismiss = { showSavedIn = false; onDismiss() },
             onLikedChanged = { liked = it },
         )
+        return
+    }
+
+    var showReport by remember { mutableStateOf(false) }
+    if (showReport) {
+        ReportSheet(song = song, context = context, onDismiss = { showReport = false; onDismiss() })
         return
     }
 
@@ -218,6 +225,9 @@ fun SongOptionsSheet(
             ) {
                 onDismiss()
                 com.music.spotui.di.SongPlayer.invalidateSongCache(song, context, reloadIfPlaying = true)
+            }
+            SongMenuRow(Icons.Default.Flag, "Report a problem", trailingArrow = true) {
+                showReport = true
             }
             val artist = song.singer.substringBefore(",").trim()
             SongMenuRow(Icons.Default.Person, "Go to artist", enabled = artist.isNotBlank(), trailingArrow = true) {

@@ -5,6 +5,7 @@ import com.metrolist.spotify.Spotify
 import com.music.spotui.MyApplication
 import com.music.spotui.data.entity.LyricLine
 import com.music.spotui.data.entity.Lyrics
+import com.music.spotui.data.preferences.CustomLyricsPref
 import com.music.spotui.data.preferences.LyricsCachePref
 import com.music.spotui.di.TrackMatcher
 import com.music.spotui.lyrics.KuGouLyricsProvider
@@ -79,6 +80,32 @@ object LyricsApi {
         _invalidated.tryEmit(song.title to song.singer)
     }
 
+    /** The lyrics the user wrote for [song], as typed, or null. */
+    fun customLyrics(song: com.music.spotui.data.entity.SongsModel): String? {
+        registerTracks(listOf(song))
+        return CustomLyricsPref.get(MyApplication.instance, cacheKey(song.title, song.singer))
+    }
+
+    /** Use the user's own lyrics (plain text or LRC) for [song] from now on. */
+    fun setCustomLyrics(song: com.music.spotui.data.entity.SongsModel, text: String) {
+        registerTracks(listOf(song))
+        CustomLyricsPref.set(MyApplication.instance, cacheKey(song.title, song.singer), text.trim())
+        _invalidated.tryEmit(song.title to song.singer)
+    }
+
+    /** Back to the lyrics of the online sources. */
+    fun removeCustomLyrics(song: com.music.spotui.data.entity.SongsModel) {
+        registerTracks(listOf(song))
+        CustomLyricsPref.remove(MyApplication.instance, cacheKey(song.title, song.singer))
+        _invalidated.tryEmit(song.title to song.singer)
+    }
+
+    private fun parseCustom(text: String): Lyrics {
+        val synced = parseLrc(text)
+        return if (synced.isNotEmpty()) Lyrics(synced, synced = true)
+        else Lyrics(text.lines().map { LyricLine(0L, it.trim()) }, synced = false)
+    }
+
     /** Remove any cached entry (hit or miss) so the next fetch starts fresh. */
     fun removeFromCache(title: String, artist: String) {
         cache.remove(cacheKey(title, artist))
@@ -101,6 +128,7 @@ object LyricsApi {
 
     suspend fun fetch(title: String, artist: String, album: String, durationSec: Int): Lyrics? {
         val key = cacheKey(title, artist)
+        CustomLyricsPref.get(MyApplication.instance, key)?.let { return parseCustom(it) }
         when (val cached = cache[key]) {
             is Lyrics -> return cached
             is Miss -> if (System.currentTimeMillis() - cached.at < MISS_RETRY_MS) return null
