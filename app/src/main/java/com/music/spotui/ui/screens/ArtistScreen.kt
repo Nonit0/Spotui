@@ -145,6 +145,19 @@ private fun ArtistOverviewContent(
         SongPlayer.playSong(s.url, context, "song/${s.id}")
     }
 
+    // Header buttons: the popular songs at once, then all the artist's songs.
+    fun playAll(shuffled: Boolean) {
+        if (tracks.isEmpty()) return
+        if (shuffled) {
+            val s = artistViewModel.startShuffled(tracks.map { it.song }) ?: return
+            artistViewModel.updateSongState(s.coverUri, s.title, s.singer, true, s.id, 0)
+            SongPlayer.playSong(s.url, context, "song/${s.id}")
+        } else {
+            playTrackAt(0)
+        }
+        artistViewModel.extendWithAllSongs(overview)
+    }
+
     var menuSong by remember { mutableStateOf<SongsModel?>(null) }
     menuSong?.let { sel ->
         SongOptionsSheet(
@@ -295,7 +308,7 @@ private fun ArtistOverviewContent(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                            ) { if (tracks.isNotEmpty()) playTrackAt(tracks.indices.random()) },
+                            ) { playAll(shuffled = true) },
                     )
                     Spacer(Modifier.width(20.dp))
                     Box(modifier = Modifier
@@ -305,7 +318,7 @@ private fun ArtistOverviewContent(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { playTrackAt(0) },
+                        ) { playAll(shuffled = false) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

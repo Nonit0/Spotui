@@ -23,6 +23,9 @@ import com.music.spotui.data.preferences.PlaylistSortOption
 import com.music.spotui.data.preferences.getPlaylistSortOption
 import com.music.spotui.data.preferences.isPlaylistSortDescending
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
@@ -55,6 +58,10 @@ class Api @Inject constructor(
         const val DOWNLOADS_ID = "downloaded-offline"
         /** Songs requested per page when loading a playlist or Liked Songs. */
         private const val SONGS_PAGE_SIZE = 200
+        private const val ARTIST_SONGS_PARALLEL = 4
+
+        // Last artist played in full, so pressing play again does not ask for everything again.
+        @Volatile private var artistSongsCache: Pair<String, List<SongsModel>>? = null
         /** Pause between pages when re-reading in full a playlist already on screen. */
         private const val BACKGROUND_PAGE_DELAY_MS = 400L
 
@@ -578,6 +585,37 @@ class Api @Inject constructor(
             },
             onFailure = { Log.e("Api", "getArtistOverview failed", it); emit(Response.Error(it.message ?: "error")) },
         )
+    }
+
+    /**
+     * Every song of an artist, release by release (newest first), without the copies a
+     * single and its album share. [knownReleases] is used if the full list is not available.
+     * Songs of compilations where the artist does not take part are left out.
+     */
+    suspend fun getArtistAllSongs(artistId: String, knownReleases: List<String>): List<SongsModel> {
+        artistSongsCache?.let { (id, songs) -> if (id == artistId) return songs }
+        if (artistId.isBlank() || !SpotifyTokenProvider.ensureToken(context)) return emptyList()
+        val listed = Spotify.artistReleaseIds(artistId)
+            .onFailure { Log.w("Api", "artist discography not available: ${it.message}") }
+            .getOrNull().orEmpty()
+        val releases = (listed + knownReleases).filter { it.isNotBlank() }.distinct()
+        val limit = kotlinx.coroutines.sync.Semaphore(ARTIST_SONGS_PARALLEL)
+        var failed = false
+        val tracks = kotlinx.coroutines.coroutineScope {
+            releases.map { release ->
+                async {
+                    limit.withPermit {
+                        Spotify.albumTracks(release).onFailure { failed = true }.getOrNull().orEmpty()
+                    }
+                }
+            }.awaitAll().flatten()
+        }
+        val songs = tracks
+            .filter { t -> t.artists.any { it.id == artistId } }
+            .map { it.toSongModel() }
+            .distinctBy { "${it.title.trim().lowercase()}|${it.singer.lowercase()}" }
+        if (!failed && songs.isNotEmpty()) artistSongsCache = artistId to songs
+        return songs
     }
 
     /**

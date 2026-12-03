@@ -109,6 +109,21 @@ class CurrentSongState @Inject constructor() {
         com.music.spotui.data.preferences.saveLastQueue(com.music.spotui.MyApplication.instance, songs)
     }
 
+    /** Adds [songs] after the queue (mixed with what is left to play when shuffling). */
+    fun extendQueue(songs: List<SongsModel>) {
+        val q = _queue.value
+        val ids = q.mapTo(HashSet()) { it.id }
+        val fresh = songs.filter { ids.add(it.id) }
+        if (fresh.isEmpty()) return
+        if (shuffle.value) {
+            val pos = positionIn(q)
+            unshuffledQueue = (unshuffledQueue ?: q) + fresh
+            updateQueue(q.take(pos + 1) + (q.drop(pos + 1) + fresh).shuffled())
+        } else {
+            updateQueue(q + fresh)
+        }
+    }
+
     val shuffle = mutableStateOf(false)
     val repeat = mutableStateOf(
         com.music.spotui.data.preferences.loadRepeatMode(com.music.spotui.MyApplication.instance)

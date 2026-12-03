@@ -1868,14 +1868,16 @@ object Spotify {
 
     // ── Albums (GQL: getAlbum) ──────────────────────────────────────────
 
-    suspend fun album(albumId: String): Result<SpotifyAlbum> =
+    private const val ALBUM_PAGE_SIZE = 50
+
+    suspend fun album(albumId: String, offset: Int = 0): Result<SpotifyAlbum> =
         runCatching {
             val vars =
                 buildJsonObject {
                     put("uri", "spotify:album:$albumId")
                     put("locale", "")
-                    put("offset", 0)
-                    put("limit", 50)
+                    put("offset", offset)
+                    put("limit", ALBUM_PAGE_SIZE)
                 }
 
             val response =
@@ -1924,6 +1926,21 @@ object Spotify {
                 tracks = SpotifyPaging(items = trackItems, total = tracksData?.int("totalCount") ?: 0),
                 uri = "spotify:album:$albumId",
             )
+        }
+
+    /** Every track of an album: [album] only carries the first 50. */
+    suspend fun albumTracks(albumId: String): Result<List<SpotifyTrack>> =
+        runCatching {
+            val tracks = mutableListOf<SpotifyTrack>()
+            var offset = 0
+            while (true) {
+                val page = album(albumId, offset).getOrThrow()
+                val items = page.tracks?.items.orEmpty()
+                tracks += items
+                offset += ALBUM_PAGE_SIZE
+                if (items.isEmpty() || offset >= page.totalTracks) break
+            }
+            tracks
         }
 
     // ── Artists (GQL: queryArtistOverview) ───────────────────────────────
@@ -2181,6 +2198,38 @@ object Spotify {
                 relatedArtists = related,
             )
         }
+
+    /** Ids of every release of an artist, newest first (the overview only has some). */
+    suspend fun artistReleaseIds(artistId: String): Result<List<String>> =
+        runCatching {
+            val ids = LinkedHashSet<String>()
+            var offset = 0
+            while (offset < MAX_RELEASES) {
+                val vars =
+                    buildJsonObject {
+                        put("uri", "spotify:artist:$artistId")
+                        put("offset", offset)
+                        put("limit", RELEASES_PAGE_SIZE)
+                        put("order", "DATE_DESC")
+                    }
+                val all =
+                    graphqlPost(operationName = "queryArtistDiscographyAll", variables = vars)
+                        .obj("data")?.obj("artistUnion")?.obj("discography")?.obj("all")
+                        ?: throw SpotifyException(500, "Invalid queryArtistDiscographyAll response")
+                val items = all.arr("items") ?: JsonArray(emptyList())
+                items.forEach { elem ->
+                    val release = elem.jsonObject.obj("releases")?.arr("items")?.firstOrNull()?.jsonObject
+                        ?: elem.jsonObject
+                    (release.str("id") ?: release.str("uri")?.substringAfterLast(":"))?.let { ids += it }
+                }
+                offset += RELEASES_PAGE_SIZE
+                if (items.isEmpty() || offset >= (all.int("totalCount") ?: 0)) break
+            }
+            ids.toList()
+        }
+
+    private const val RELEASES_PAGE_SIZE = 50
+    private const val MAX_RELEASES = 300
 
     // ── Related Artists (REST fallback) ─────────────────────────────────
 

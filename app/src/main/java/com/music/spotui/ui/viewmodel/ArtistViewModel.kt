@@ -10,10 +10,14 @@ import com.music.spotui.data.entity.SongsModel
 import com.music.spotui.di.CurrentSongState
 import com.music.spotui.ui.repository.AppRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
@@ -91,6 +95,35 @@ class ArtistViewModel @Inject constructor(private val repository: AppRepository,
                 }
             }
         }
+    }
+
+    fun startShuffled(songs: List<SongsModel>) = currentSongState.startShuffled(songs)
+
+    /**
+     * Once the popular songs are playing, adds the rest of the artist's songs to the
+     * queue, unless something else was put on meanwhile.
+     */
+    fun extendWithAllSongs(overview: ArtistOverviewModel) {
+        val started = overview.topTracks.map { it.song.id }.toSet()
+        // Popular songs come from some release too, usually with another id.
+        fun key(s: SongsModel) = "${s.title.trim().lowercase()}|${s.singer.lowercase()}"
+        val known = overview.topTracks.map { key(it.song) }.toSet()
+        extendJob?.cancel()
+        extendJob = extendScope.launch {
+            val songs = runCatching {
+                repository.provideArtistAllSongs(overview.id, overview.popularReleases.map { it.spotifyId })
+            }.getOrDefault(emptyList())
+            withContext(Dispatchers.Main) {
+                val queued = currentSongState.queue.value.map { it.id }.toSet()
+                if (queued.containsAll(started)) currentSongState.extendQueue(songs.filter { key(it) !in known })
+            }
+        }
+    }
+
+    private companion object {
+        // Outlives the screen: leaving the artist must not stop it.
+        val extendScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        var extendJob: Job? = null
     }
 
     private fun fetchArtists() = viewModelScope.launch(Dispatchers.IO) {
