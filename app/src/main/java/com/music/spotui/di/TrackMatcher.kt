@@ -106,6 +106,25 @@ internal object TrackMatcher {
             .ifBlank { title }
     }
 
+    private val searchSymbols = Regex("""["“”«»„|()\[\]{}<>~*_#•·:;,]""")
+    // A dash stuck to one side of a word only: "-Los Gitanos-", "Song -Live". Not "Jay-Z".
+    private val looseDash = Regex("""(?<![\p{L}\p{Nd}])[-–—]+|[-–—]+(?![\p{L}\p{Nd}])""")
+
+    /**
+     * [text] ready for the YouTube search box, where some symbols are operators: "-Los"
+     * means "nothing with Los", and quotes ask for the exact phrase.
+     */
+    internal fun cleanSearchText(text: String): String =
+        text.replace(searchSymbols, " ")
+            .replace(looseDash, " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+            .ifBlank { text.trim() }
+
+    /** What to search for a track: clean title and all its artists. */
+    internal fun searchText(title: String, artist: String): String =
+        cleanSearchText("${coreTitle(title.replace(featSearchPattern, ""))} $artist")
+
     private fun titleSimilarity(a: String, b: String): Double =
         maxOf(bigramSimilarity(a, b), bigramSimilarity(coreTitle(a), coreTitle(b)))
 

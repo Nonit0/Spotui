@@ -1694,17 +1694,18 @@ object SongPlayer {
         // Plain "title artist", like a person would type. The word "explicit" is NOT part
         // of it: it dragged in songs and playlists actually called that.
         val baseSearchText = searchTextForPlayback(query)
-        val searchText = baseSearchText
         // A raw YouTube videoId is 11 chars with no spaces — accept it directly.
-        if (searchText.length == 11 && !searchText.contains(' ')) return listOf(searchText)
+        if (baseSearchText.length == 11 && !baseSearchText.contains(' ')) return listOf(baseSearchText)
         suspend fun searchHits(text: String): List<SongItem> =
-            YouTube.search(text, filter)
+            YouTube.search(TrackMatcher.cleanSearchText(text), filter)
                 .onFailure { Log.w(TAG, "resolveVideoId: YouTube search failed for: $text", it) }
                 .getOrNull()
                 ?.items
                 ?.filterIsInstance<SongItem>()
                 .orEmpty()
         val exactMeta = ensureSpotifyMatchMetadata(query)
+        // Title and artist cleaned before searching (decorations, search operators).
+        val searchText = exactMeta?.let { TrackMatcher.searchText(it.title, it.artist) } ?: baseSearchText
         fun score(items: List<SongItem>) =
             exactMeta?.let { meta -> items.map { ytmusicTransferScore(it, meta, durationRegistry[query] ?: 0) } }.orEmpty()
         var hits = searchHits(searchText)
@@ -1713,7 +1714,7 @@ object SongPlayer {
             // One refined search when the plain one didn't find it (or only the wrong
             // clean/explicit edition): without Spotify's decorations, main artist only.
             val accepted = rankAccepted(transferScored, wantExplicit)
-            val refined = "${coreTitle(exactMeta.title)} ${exactMeta.artist.substringBefore(",").trim()}".trim()
+            val refined = TrackMatcher.searchText(exactMeta.title, exactMeta.artist.substringBefore(","))
             val retryText = when {
                 accepted.isEmpty() && refined != searchText -> refined
                 accepted.isEmpty() && exactMeta.album.isNotBlank() -> "$refined ${exactMeta.album}"

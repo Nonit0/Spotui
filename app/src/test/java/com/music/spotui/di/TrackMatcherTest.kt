@@ -169,4 +169,30 @@ class TrackMatcherTest {
         val unrelated = score(song(title = "Save Your Tears", artist = "Taylor Swift"))
         assertTrue(TrackMatcher.rankBestEffort(listOf(unrelated)).isEmpty())
     }
+
+    // Report #2: YouTube reads "-Los" as "without Los" and hid the right song.
+    @Test
+    fun `search text has no exclusion operators`() {
+        assertEquals(
+            "Qué grande ser de Ti Agrupación Musical Nuestro Padre Jesús de la Salud Los Gitanos",
+            TrackMatcher.searchText(
+                "Qué grande ser de Ti",
+                "Agrupación Musical Nuestro Padre Jesús de la Salud -Los Gitanos-",
+            ),
+        )
+        assertEquals("Song Live Band", TrackMatcher.cleanSearchText("Song - \"Live\" (Band)"))
+    }
+
+    @Test
+    fun `search text keeps what belongs to the name`() {
+        assertEquals("99 Problems JAY-Z", TrackMatcher.searchText("99 Problems", "JAY-Z"))
+        assertEquals("Don't Stop P!nk A\$AP Rocky", TrackMatcher.searchText("Don't Stop", "P!nk, A\$AP Rocky"))
+        assertEquals("***", TrackMatcher.cleanSearchText("***"))
+    }
+
+    @Test
+    fun `search text drops decorations but keeps the version`() {
+        assertEquals("Come Together The Beatles", TrackMatcher.searchText("Come Together - Remastered 2009", "The Beatles"))
+        assertEquals("Blue Monday Remix New Order", TrackMatcher.searchText("Blue Monday (Remix)", "New Order"))
+    }
 }
