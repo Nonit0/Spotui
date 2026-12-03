@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Release |
 | Depende de | IT-82 |
-| Estado | ⏳ Publicándose |
+| Estado | ✅ Publicada |
 
 ## 1. Qué hacer
 Subir la versión a `1.6.5` (`versionCode` `202612031`) y publicar la release con IT-81 e IT-82.
@@ -32,4 +32,4 @@ Release `v1.6.5` como *Latest* con `Spotui_v1.6.5.apk` firmada con `CN=Nonit0`.
 ## 7. Registro
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
-| 2026-12-03 | ⏳ Publicándose | | |
+| 2026-12-03 | ✅ Publicada | Workflow 47095068924 en verde; APK firmada `CN=Nonit0`, versionCode 202612031; *Latest* | `24a4cf4` |
