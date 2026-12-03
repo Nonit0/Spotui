@@ -6,7 +6,7 @@
   "routes": [{ "pattern": "spotui-reports.nonit0.dev", "custom_domain": true }],
   "workers_dev": false,
   "d1_databases": [
-    { "binding": "DB", "database_name": "spotui-reports", "database_id": "00000000-0000-0000-0000-000000000000" }
+    { "binding": "DB", "database_name": "spotui-reports", "database_id": "96657884-15ae-4152-9581-ed11dda6ffde" }
   ],
   // 5 reports per minute and IP. The IP is only used here, never stored.
   "ratelimits": [
