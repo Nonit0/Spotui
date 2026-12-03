@@ -120,6 +120,8 @@ Reglas extra de esta fase:
 | [IT-76](IT-76-reportar-cancion-o-letra.md) | Reportar canción o letra | S38: botón de reporte, letra propia y Worker que recibe los reportes | Código + Worker | IT-75 | ⏳ compila y pasa tests, pendiente de prueba manual; Worker sin desplegar |
 | [IT-77](IT-77-abrir-album-por-id.md) | Abrir el álbum exacto | Abrir álbumes y singles por su id de Spotify, no por el nombre | Código | IT-76 | ⏳ compila y pasa tests, pendiente de prueba manual |
 | [IT-78](IT-78-play-artista-completo.md) | Play del artista completo | *Play* y *aleatorio* del artista ponen todas sus canciones | Código | IT-77 | ⏳ compila y pasa tests, pendiente de prueba manual |
+| [IT-79](IT-79-remates-1-6-4.md) | Remates antes de la 1.6.4 | S40 a S43: álbum exacto desde la canción, álbumes enteros, descargas sin conexión | Código | IT-78 | ⏳ compila, pendiente de prueba manual |
+| [IT-80](IT-80-version-1-6-4.md) | Versión 1.6.4 y release | `versionName` 1.6.4 / `versionCode` 202612030; release con IT-75 a IT-79 | Release | IT-79 | ⏳ publicándose |
 
 #### Correspondencia fase 1 → fase 2
 
@@ -178,9 +180,10 @@ Se convierten en iteración solo si el usuario lo pide. Los IDs no se renumeran:
 | S37 | Con letra `null` en LRCLIB (instrumentales), `optString` devuelve el texto "null" y se muestra como letra (`LyricsApi.parse`) (hallazgo de IT-67) | ✅ Resuelta en IT-68 |
 | S38 | Botón para reportar canción o letra incorrecta, con enlace correcto (YouTube, Deezer…) que llegue al desarrollador (petición del usuario, 2026-12-02): opción preferida Worker en `nonit0.dev` (sin cuenta) | En IT-76 |
 | S39 | Caché en disco de Liked Songs y playlists: mostrar al instante y comprobar cambios con la primera página (petición del usuario, 2026-12-02) | Hecha en IT-69/IT-70/IT-71, pendiente de prueba |
-| S40 | Guardar el id del álbum en `SongsModel` para que *Go to album* no busque por nombre (hallazgo de IT-77) | Pendiente |
-| S41 | *Show all* del artista se abre solo por nombre y con parte de la discografía: pasar el id y usar `artistReleaseIds` (hallazgo de IT-77) | Pendiente |
-| S42 | La pantalla de álbum solo muestra las 50 primeras canciones: usar `albumTracks` (hallazgo de IT-78) | Pendiente |
-| S43 | Una canción descargada con enlace de YouTube propio no suena sin conexión: el flujo alternativo tiene prioridad sobre la descarga (hallazgo de IT-76) | Pendiente |
+| S40 | Guardar el id del álbum en `SongsModel` para que *Go to album* no busque por nombre (hallazgo de IT-77) | En IT-79 |
+| S41 | *Show all* del artista se abre solo por nombre y con parte de la discografía: pasar el id y usar `artistReleaseIds` (hallazgo de IT-77) | En IT-79 |
+| S42 | La pantalla de álbum solo muestra las 50 primeras canciones: usar `albumTracks` (hallazgo de IT-78) | En IT-79 |
+| S43 | Una canción descargada con enlace de YouTube propio no suena sin conexión: el flujo alternativo tiene prioridad sobre la descarga (hallazgo de IT-76) | En IT-79 |
+| S44 | *Show all* del artista con la discografía completa, si se confirma `queryArtistDiscographyAll` (hallazgo de IT-79) | Pendiente |
 
 S3 y S5 siguen vigentes en la base H4zh4n (`SpotifyWebPlayer` sigue ahí y desactivado); S4 se resolvió en IT-54.
