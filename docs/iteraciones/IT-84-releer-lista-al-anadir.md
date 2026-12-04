@@ -33,4 +33,4 @@ Al añadir una canción a Liked Songs o a una playlist, la lista no se actualiza
 ## 7. Registro
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
-| 2026-12-04 | ⏳ Hecha | Sin compilar | |
+| 2026-12-04 | ⏳ Hecha | Sin compilar | `f143be9` |
