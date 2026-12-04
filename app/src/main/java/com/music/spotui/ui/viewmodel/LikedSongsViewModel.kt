@@ -47,6 +47,16 @@ class LikedSongsViewModel @Inject constructor(
 
     init {
         load(force = false)
+        // A like or unlike made anywhere in the app: read the list again (the copy
+        // on disk plus the first-page check), unless a pull to refresh is running.
+        viewModelScope.launch {
+            com.music.spotui.data.cache.SongListCache.changes.collect { id ->
+                if (id == com.music.spotui.data.api.Api.LIKED_SONGS_ID && !_refreshing.value) {
+                    loadJob?.cancel()
+                    load(force = false)
+                }
+            }
+        }
     }
 
     /** Pull to refresh: read the whole list again from Spotify. */

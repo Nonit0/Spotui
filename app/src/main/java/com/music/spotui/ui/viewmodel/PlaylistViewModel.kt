@@ -63,6 +63,18 @@ class PlaylistViewModel @Inject constructor(
 
     private var playlistKey: String? = null
 
+    init {
+        // A song added to or removed from this playlist anywhere in the app.
+        viewModelScope.launch {
+            com.music.spotui.data.cache.SongListCache.changes.collect { id ->
+                val key = playlistKey ?: return@collect
+                if (id == com.music.spotui.data.api.Api.HomeCache.cleanId(key) && !_refreshing.value) {
+                    reloadPlaylist(key)
+                }
+            }
+        }
+    }
+
     fun loadPlaylist(playlistId: String) {
         if (playlistKey == playlistId) return
         reloadPlaylist(playlistId)

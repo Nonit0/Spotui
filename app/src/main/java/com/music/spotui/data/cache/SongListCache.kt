@@ -6,6 +6,8 @@ import com.music.spotui.data.api.SpotifySession
 import com.music.spotui.data.entity.SongsModel
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -34,6 +36,16 @@ object SongListCache {
     }
 
     private val changedAt = ConcurrentHashMap<String, Long>()
+
+    private val _changes = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** Ids of the lists the user changed in this app, so open screens read them again. */
+    val changes: SharedFlow<String> = _changes
+
+    /** The user added a song to the list: screens showing it read it again. */
+    fun notifyChanged(id: String) {
+        changedAt[id] = System.currentTimeMillis()
+        _changes.tryEmit(id)
+    }
 
     private fun dir(): File {
         val account = MessageDigest.getInstance("SHA-256")
@@ -78,18 +90,20 @@ object SongListCache {
     fun removeTrack(id: String, trackId: String) {
         if (trackId.isBlank()) return
         changedAt[id] = System.currentTimeMillis()
-        val entry = get(id) ?: return
-        val left = entry.songs.filterNot { it.spotifyTrackId == trackId }
-        val removed = entry.songs.size - left.size
-        if (removed > 0) write(id, Entry(left, entry.total - removed, entry.verifiedAt))
+        get(id)?.let { entry ->
+            val left = entry.songs.filterNot { it.spotifyTrackId == trackId }
+            val removed = entry.songs.size - left.size
+            if (removed > 0) write(id, Entry(left, entry.total - removed, entry.verifiedAt))
+        }
+        _changes.tryEmit(id)
     }
 
     /** The list changed in a way that only a full read can tell. */
     @Synchronized
     fun markStale(id: String) {
         changedAt[id] = System.currentTimeMillis()
-        val entry = get(id) ?: return
-        write(id, Entry(entry.songs, entry.total, 0L))
+        get(id)?.let { write(id, Entry(it.songs, it.total, 0L)) }
+        _changes.tryEmit(id)
     }
 
     @Synchronized

@@ -113,6 +113,7 @@ object LocalPlaylistPref {
         val coverUri = playlist.coverUri.ifBlank { song.coverUri }
         val updatedPlaylist = playlist.copy(songs = updatedSongs, coverUri = coverUri)
         savePlaylist(context, updatedPlaylist)
+        com.music.spotui.data.cache.SongListCache.notifyChanged(playlistId)
         return true
     }
 
@@ -124,6 +125,7 @@ object LocalPlaylistPref {
         val coverUri = if (updatedSongs.isNotEmpty()) playlist.coverUri.ifBlank { updatedSongs.first().coverUri } else playlist.coverUri
         val updatedPlaylist = playlist.copy(songs = updatedSongs, coverUri = coverUri)
         savePlaylist(context, updatedPlaylist)
+        com.music.spotui.data.cache.SongListCache.notifyChanged(playlistId)
         return true
     }
 

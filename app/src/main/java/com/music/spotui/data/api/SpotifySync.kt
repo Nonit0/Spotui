@@ -24,9 +24,11 @@ object SpotifySync {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun setTrackSaved(context: Context, trackId: String, saved: Boolean) {
-        // A new like is picked up by the first-page check when the list is opened.
         if (!saved) scope.launch { SongListCache.removeTrack(Api.LIKED_SONGS_ID, trackId) }
-        setSaved(context, trackId, "spotify:track:$trackId", saved)
+        // Once Spotify has it, the first-page check of Liked Songs finds the new like.
+        setSaved(context, trackId, "spotify:track:$trackId", saved) {
+            if (saved) SongListCache.notifyChanged(Api.LIKED_SONGS_ID)
+        }
     }
 
     fun setAlbumSaved(context: Context, albumId: String, saved: Boolean) =
@@ -35,7 +37,7 @@ object SpotifySync {
     fun setArtistFollowed(context: Context, artistId: String, followed: Boolean) =
         setSaved(context, artistId, "spotify:artist:$artistId", followed)
 
-    private fun setSaved(context: Context, id: String, uri: String, saved: Boolean) {
+    private fun setSaved(context: Context, id: String, uri: String, saved: Boolean, onSynced: () -> Unit = {}) {
         if (id.isBlank()) return
         val app = context.applicationContext
         scope.launch {
@@ -47,7 +49,7 @@ object SpotifySync {
                 if (saved) Spotify.addToLibrary(listOf(uri))
                 else Spotify.removeFromLibrary(listOf(uri))
             result.fold(
-                onSuccess = { Log.d(TAG, "synced $uri saved=$saved") },
+                onSuccess = { Log.d(TAG, "synced $uri saved=$saved"); onSynced() },
                 onFailure = { Log.w(TAG, "failed syncing $uri saved=$saved", it) },
             )
         }
