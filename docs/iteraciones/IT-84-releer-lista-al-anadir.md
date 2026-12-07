@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Código |
 | Depende de | IT-83 |
-| Estado | ⏳ Hecha, sin compilar; pendiente de prueba manual |
+| Estado | ⏳ Compila y pasa tests; pendiente de prueba manual |
 
 ## 1. Qué hacer
 Al añadir una canción a Liked Songs o a una playlist, la lista no se actualizaba: la pantalla solo leía la lista al crearse (y tiraba de la copia en disco), y un *like* nuevo no avisaba a nadie.
@@ -33,4 +33,4 @@ Al añadir una canción a Liked Songs o a una playlist, la lista no se actualiza
 ## 7. Registro
 | Fecha | Estado | Resultado real | Commit |
 |---|---|---|---|
-| 2026-12-04 | ⏳ Hecha | Sin compilar | `f143be9` |
+| 2026-12-04 | ⏳ Hecha | Compila; tests en verde (2026-12-07) | `f143be9` |
