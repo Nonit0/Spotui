@@ -1,6 +1,11 @@
 package com.music.spotui.ui.components
 
 import android.content.Context
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,12 +15,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -337,6 +345,10 @@ fun SavedInSheet(
                 }
 
                 // ── Remote Spotify Playlists ──
+                // Skeleton while Spotify answers, so the list doesn't jump in all at once.
+                if (remotePlaylists == null) {
+                    items(SKELETON_ROWS, key = { "skeleton_$it" }) { SavedInSkeletonRow() }
+                }
                 val remoteList = remotePlaylists.orEmpty()
                 items(remoteList.size, key = { "remote_${remoteList[it].id}" }) { i ->
                     val pl = remoteList[i]
@@ -353,6 +365,8 @@ fun SavedInSheet(
                         subtitle = pl.tracks?.total?.let { n -> "$n song" + (if (n == 1) "" else "s") } ?: "",
                         saved = saved,
                         isLocal = false,
+                        // Until we know if the track is already there, don't show a "+" that may flip to a check.
+                        checking = membership[pl.id] == null && song.spotifyTrackId.isNotBlank(),
                         cover = {
                             GlideImage(
                                 modifier = Modifier
@@ -403,6 +417,7 @@ private fun SavedInRow(
     subtitle: String,
     saved: Boolean,
     isLocal: Boolean = false,
+    checking: Boolean = false,
     cover: @Composable () -> Unit,
     onToggle: () -> Unit,
 ) {
@@ -439,10 +454,60 @@ private fun SavedInRow(
                 }
             }
         }
-        if (saved) {
+        if (checking) {
+            val pulse = skeletonAlpha()
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer { alpha = pulse }
+                    .clip(CircleShape)
+                    .background(SkeletonColor),
+            )
+        } else if (saved) {
             Icon(Icons.Default.CheckCircle, contentDescription = "Saved", tint = SpotifyGreen, modifier = Modifier.size(26.dp))
         } else {
             Icon(Icons.Default.Add, contentDescription = "Add", tint = Color(0xFFB3B3B3), modifier = Modifier.size(26.dp))
         }
+    }
+}
+
+private const val SKELETON_ROWS = 6
+private val SkeletonColor = Color(0xFF2E2E2E)
+
+/** Shared pulse for every skeleton piece in the sheet (0.45 ↔ 1.0). */
+@Composable
+private fun skeletonAlpha(): Float {
+    val transition = rememberInfiniteTransition(label = "savedInSkeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "savedInSkeletonAlpha",
+    )
+    return alpha
+}
+
+/** Placeholder with the same metrics as [SavedInRow]: cover, name, subtitle, trailing icon. */
+@Composable
+private fun SavedInSkeletonRow() {
+    val alpha = skeletonAlpha()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(20.dp, 8.dp)
+            .graphicsLayer { this.alpha = alpha },
+    ) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(SkeletonColor))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp, end = 8.dp),
+        ) {
+            Box(Modifier.height(14.dp).fillMaxWidth(0.55f).clip(RoundedCornerShape(3.dp)).background(SkeletonColor))
+            Spacer(Modifier.height(7.dp))
+            Box(Modifier.height(11.dp).fillMaxWidth(0.25f).clip(RoundedCornerShape(3.dp)).background(SkeletonColor))
+        }
+        Box(Modifier.size(22.dp).clip(CircleShape).background(SkeletonColor))
     }
 }
