@@ -112,6 +112,8 @@ fun SavedInSheet(
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    // As many skeleton rows as Spotify playlists the user had last time (6 until we know).
+    val skeletonRows = remember { SkeletonRowCount.get(context) }
     var isCreatingPlaylist by remember { mutableStateOf(false) }
 
     LaunchedEffect(song.id) {
@@ -133,9 +135,8 @@ fun SavedInSheet(
             // fetched we can't tell, so keep them all and let a failed add report the error.)
             val myId = SpotifyTokenProvider.ensureToken(context.applicationContext)
                 .let { if (it) Spotify.me().getOrNull()?.id else null }
-            val all = Spotify.myPlaylists().getOrNull()?.items
-                ?.filter { it.id.isNotBlank() }
-                ?: emptyList()
+            val fetched = Spotify.myPlaylists().getOrNull()?.items
+            val all = fetched?.filter { it.id.isNotBlank() } ?: emptyList()
             fun isMine(p: SpotifyPlaylist) = myId == null || p.owner?.id.isNullOrBlank() || p.owner?.id == myId
             // Someone else's playlist the library listing didn't classify: ask its detail
             // (fetchPlaylist carries the capabilities / members), a few at a time.
@@ -158,6 +159,9 @@ fun SavedInSheet(
                     val cid = cleanId(item.id)
                     (cid.isNotBlank() && localIds.contains(cid)) || localNames.contains(item.name.trim().lowercase())
                 }
+                // Remember how many rows came back, so the next skeleton has the right size.
+                // Only when Spotify answered: a failed call must not shrink it to 0.
+                .also { if (fetched != null) SkeletonRowCount.save(context, it.size) }
         }
     }
 
@@ -347,7 +351,7 @@ fun SavedInSheet(
                 // ── Remote Spotify Playlists ──
                 // Skeleton while Spotify answers, so the list doesn't jump in all at once.
                 if (remotePlaylists == null) {
-                    items(SKELETON_ROWS, key = { "skeleton_$it" }) { SavedInSkeletonRow() }
+                    items(skeletonRows, key = { "skeleton_$it" }) { SavedInSkeletonRow() }
                 }
                 val remoteList = remotePlaylists.orEmpty()
                 items(remoteList.size, key = { "remote_${remoteList[it].id}" }) { i ->
@@ -471,7 +475,32 @@ private fun SavedInRow(
     }
 }
 
-private const val SKELETON_ROWS = 6
+/**
+ * How many Spotify playlists the sheet listed last time, so the skeleton matches the real list
+ * (no 6 rows that collapse into 2, or that jump to 20). Cached in memory for the session and
+ * persisted in prefs for the next launch; refreshed every time the list loads.
+ */
+private object SkeletonRowCount {
+    private const val PREFS = "saved_in_sheet"
+    private const val KEY = "remote_playlist_count"
+    private const val DEFAULT = 6
+    // Rows past the visible part of the sheet are never seen; no point in composing them.
+    private const val MAX = 12
+
+    @Volatile private var cached: Int? = null
+
+    fun get(context: Context): Int =
+        cached ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY, DEFAULT)
+            .also { cached = it }
+
+    fun save(context: Context, count: Int) {
+        val n = count.coerceIn(0, MAX)
+        if (cached == n) return
+        cached = n
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, n).apply()
+    }
+}
 private val SkeletonColor = Color(0xFF2E2E2E)
 
 /** Shared pulse for every skeleton piece in the sheet (0.45 ↔ 1.0). */
