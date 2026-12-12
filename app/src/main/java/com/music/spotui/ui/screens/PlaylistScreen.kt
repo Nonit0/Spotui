@@ -180,6 +180,20 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
     ).show()
 
     var menuSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
+    // ✓ / + on every row: is the song already saved anywhere (Liked, any playlist)?
+    var savedInSong by remember { mutableStateOf<com.music.spotui.data.entity.SongsModel?>(null) }
+    var savedRefresh by remember { mutableStateOf(0) }
+    val savedIndex = com.music.spotui.ui.components.rememberSavedIndex(context, savedRefresh)
+    savedInSong?.let { sel ->
+        com.music.spotui.ui.components.SavedInSheet(
+            song = sel,
+            context = context,
+            onDismiss = {
+                savedInSong = null
+                savedRefresh++
+            },
+        )
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
 
@@ -749,7 +763,7 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                 contentScale = ContentScale.Crop,
                                 contentDescription = ""
                             )
-                            Column(modifier = Modifier.padding(start = 12.dp).width(280.dp)) {
+                            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     com.music.spotui.ui.components.DownloadedBadge(song.id)
                                     if (song.explicit) {
@@ -772,6 +786,10 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                                     maxLines = 1
                                 )
                             }
+                            com.music.spotui.ui.components.SavedMark(
+                                saved = savedIndex.isSaved(song),
+                                onClick = { savedInSong = song },
+                            )
                         }
                     }
                 }
