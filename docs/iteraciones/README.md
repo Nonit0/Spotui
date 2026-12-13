@@ -127,6 +127,7 @@ Reglas extra de esta fase:
 | [IT-83](IT-83-version-1-6-5.md) | Versión 1.6.5 y release | `versionName` 1.6.5 / `versionCode` 202612031; release con IT-81 e IT-82 | Release | IT-82 | ✅ publicada |
 | [IT-84](IT-84-releer-lista-al-anadir.md) | Releer Liked y playlists al añadir | Aviso de lista cambiada; las pantallas abiertas vuelven a leer | Código | IT-83 | ⏳ pendiente de prueba |
 | [IT-85](IT-85-version-1-6-6.md) | Versión 1.6.6 y release | `versionName` 1.6.6 / `versionCode` 202612070; release con IT-84 | Release | IT-84 | ✅ publicada |
+| [IT-86](IT-86-mantener-descargada.md) | Mantener descargada | Suscribirse a una playlist, Liked Songs o artista; al abrir la app se descargan solas las canciones nuevas | Código | IT-85 | ⏳ compila y pasa tests; pendiente de prueba manual |
 
 #### Correspondencia fase 1 → fase 2
 

@@ -333,6 +333,18 @@ private fun ArtistOverviewContent(
             }
         }
 
+        // IT-86: download the artist's new releases by themselves.
+        if (overview.id.isNotBlank()) {
+            item {
+                com.music.spotui.ui.components.KeepDownloadedRow(
+                    kind = com.music.spotui.data.preferences.KeepKind.ARTIST,
+                    id = overview.id,
+                    name = displayName,
+                    coverUri = overview.avatarImage,
+                )
+            }
+        }
+
         // ── Popular tracks ──
         if (tracks.isNotEmpty()) {
             item {

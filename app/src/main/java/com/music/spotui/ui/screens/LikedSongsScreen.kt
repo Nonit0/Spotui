@@ -270,6 +270,14 @@ fun LikedSongsScreen(navController: NavController) {
                                 fontWeight = FontWeight.Medium
                             )
 
+                            // IT-86: keep the liked songs downloaded.
+                            com.music.spotui.ui.components.KeepDownloadedRow(
+                                kind = com.music.spotui.data.preferences.KeepKind.LIKED,
+                                id = com.music.spotui.data.api.Api.LIKED_SONGS_ID,
+                                name = "Liked Songs",
+                                coverUri = "",
+                            )
+
                             Row(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,

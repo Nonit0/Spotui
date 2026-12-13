@@ -25,6 +25,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
@@ -1367,6 +1369,10 @@ object SongPlayer {
     private val downloadingSongs =
         java.util.concurrent.ConcurrentHashMap<String, com.music.spotui.data.entity.SongsModel>()
 
+    /** Downloads running at once; the rest wait their turn (albums, playlists, "keep downloaded"). */
+    private const val MAX_PARALLEL_DOWNLOADS = 3
+    private val downloadSlots = Semaphore(MAX_PARALLEL_DOWNLOADS)
+
     fun isDownloading(query: String): Boolean = downloading.contains(query)
 
     /** Current download progress (0..100) for a query, or -1 if unknown/not downloading. */
@@ -1493,9 +1499,11 @@ object SongPlayer {
         }
     }
 
+    /** [silent]: no "Download failed" toast (the automatic "keep downloaded" sync). */
     fun downloadSong(
         song: com.music.spotui.data.entity.SongsModel,
         context: Context,
+        silent: Boolean = false,
         onComplete: (Boolean) -> Unit = {},
     ) {
         val appContext = context.applicationContext
@@ -1509,14 +1517,14 @@ object SongPlayer {
         onDownloadsChanged?.invoke()
         lastDownloadError = null
         scope.launch {
-            val ok = runCatching { downloadToFile(song, appContext) }
+            val ok = runCatching { downloadSlots.withPermit { downloadToFile(song, appContext) } }
                 .onFailure { lastDownloadError = it.message ?: "Unexpected error" }
                 .getOrDefault(false)
             downloading.remove(query)
             downloadProgress.remove(query)
             downloadingSongs.remove(query)
             withContext(Dispatchers.Main) {
-                if (!ok) {
+                if (!ok && !silent) {
                     android.widget.Toast.makeText(
                         appContext,
                         "Download failed: ${lastDownloadError ?: "unknown reason"}",

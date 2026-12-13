@@ -90,6 +90,12 @@ class MainActivity : ComponentActivity() {
         com.music.spotui.util.DeepLinkHandler.handleIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // IT-86: queue what is new in the lists and artists kept downloaded (after a pause, off the main thread).
+        com.music.spotui.data.sync.KeepDownloadedSync.syncOnOpen(this)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

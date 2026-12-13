@@ -624,6 +624,35 @@ class Api @Inject constructor(
         return songs
     }
 
+    /** Every release id of an artist (newest first), or null if they could not be read now. */
+    suspend fun getArtistReleaseIds(artistId: String): List<String>? {
+        if (artistId.isBlank() || !SpotifyTokenProvider.ensureToken(context)) return null
+        return Spotify.artistReleaseIds(artistId).getOrNull()
+    }
+
+    /**
+     * The songs by [artistId] on the given [releaseIds] (IT-86: only the new releases are read,
+     * not the whole discography). Returns them with the releases that were read without error,
+     * so the caller only forgets about those.
+     */
+    suspend fun getArtistReleaseSongs(
+        artistId: String,
+        releaseIds: List<String>,
+    ): Pair<List<SongsModel>, List<String>> {
+        if (releaseIds.isEmpty() || !SpotifyTokenProvider.ensureToken(context)) return emptyList<SongsModel>() to emptyList()
+        val limit = kotlinx.coroutines.sync.Semaphore(ARTIST_SONGS_PARALLEL)
+        val read = kotlinx.coroutines.coroutineScope {
+            releaseIds.map { release ->
+                async { limit.withPermit { release to Spotify.albumTracks(release).getOrNull() } }
+            }.awaitAll()
+        }
+        val songs = read.flatMap { it.second.orEmpty() }
+            .filter { t -> t.artists.any { it.id == artistId } }
+            .map { it.toSongModel() }
+            .distinctBy { "${it.title.trim().lowercase()}|${it.singer.lowercase()}" }
+        return songs to read.filter { it.second != null }.map { it.first }
+    }
+
     /**
      * Loads the actual track list for an album: by its Spotify id when known, or else
      * resolving its name via search. Uses GraphQL endpoints (not rate-limited).
