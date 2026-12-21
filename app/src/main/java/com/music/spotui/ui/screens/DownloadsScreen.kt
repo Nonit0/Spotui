@@ -48,6 +48,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +114,10 @@ fun DownloadsScreen(navController: NavController) {
     }
     var showSortSheet by remember { mutableStateOf(false) }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
+    var showKeepSheet by remember { mutableStateOf(false) }
+    val keepSubs by com.music.spotui.data.preferences.KeepDownloadedPref
+        .subscriptions(context).collectAsState()
+    if (showKeepSheet) com.music.spotui.ui.components.KeepDownloadedSheet { showKeepSheet = false }
     var currentSort by remember { mutableStateOf(getDownloadsSortOption(context)) }
     var isDescending by remember { mutableStateOf(isDownloadsSortDescending(context)) }
 
@@ -246,6 +251,24 @@ fun DownloadsScreen(navController: NavController) {
                     modifier = Modifier.padding(20.dp, 8.dp),
                     placeholder = "Search downloaded songs",
                 )
+
+                // ── Keep downloaded: subscriptions and "sync now" (IT-86) ──
+                Row(
+                    modifier = Modifier
+                        .padding(20.dp, 0.dp, 20.dp, 8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF2A2A30))
+                        .clickable { showKeepSheet = true }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (keepSubs.isEmpty()) "Keep downloaded" else "Keep downloaded · ${keepSubs.size}",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
 
                 // ── Sort and Clear all action ──
                 Row(

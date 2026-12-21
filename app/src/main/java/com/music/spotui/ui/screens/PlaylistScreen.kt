@@ -492,6 +492,16 @@ fun PlaylistScreen(navController: NavController, playlistId: String, playlistNam
                             }
                         }
 
+                        // IT-86: keep it downloaded (a local playlist is already on the phone).
+                        if (!playlistId.startsWith("local_pl_")) {
+                            com.music.spotui.ui.components.KeepDownloadedRow(
+                                kind = com.music.spotui.data.preferences.KeepKind.PLAYLIST,
+                                id = playlistId,
+                                name = playlist.name,
+                                coverUri = playlist.coverUri,
+                            )
+                        }
+
                         Row(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
